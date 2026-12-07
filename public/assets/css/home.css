@@ -72,6 +72,7 @@ header nav {
     display: flex;
     align-items: center;
     gap: 30px;
+    margin-left: auto;
 }
 
 header nav a {
@@ -104,6 +105,38 @@ header nav a:hover {
 
 header nav a:hover::after {
     width: 100%;
+}
+
+header nav .login-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-left: 8px;
+    border: 1px solid rgb(255 255 255 / 55%);
+    border-radius: 50%;
+    color: #f6f7ee;
+    transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+header nav .login-link::after {
+    display: none;
+}
+
+header nav .login-link svg {
+    width: 21px;
+    height: 21px;
+}
+
+header nav .login-link:hover {
+    color: var(--green);
+    background: var(--lime);
+}
+
+header nav .login-link:focus-visible {
+    outline: 3px solid var(--lime);
+    outline-offset: 3px;
 }
 
 
@@ -462,8 +495,13 @@ tr:hover td {
     }
 
     header nav {
+        width: 100%;
         flex-wrap: wrap;
         gap: 18px;
+    }
+
+    header nav .login-link {
+        margin-left: auto;
     }
 
     .home-hero {

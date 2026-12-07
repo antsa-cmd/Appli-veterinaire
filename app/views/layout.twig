@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
+    <title>{% block title %}VetCare{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
             --bg: #0f1419;
@@ -34,6 +34,20 @@
         }
         header .brand { font-weight: 700; letter-spacing: 0.02em; }
         header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
+        header nav .login-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            color: var(--text);
+        }
+        header nav .login-link::after { display: none; }
+        header nav .login-link svg { width: 21px; height: 21px; }
+        header nav .login-link:hover { background: var(--border); text-decoration: none; }
+        header nav .login-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -58,11 +72,19 @@
 </head>
 <body>
     <header>
-        <div class="brand">VetCare</div>
-        <nav>
-            <a href="{{ base_url }}">Home</a>
-            <a href="{{ base_url }}posts">Posts</a>
-            <a href="{{ base_url }}api/posts">API</a>
+        <a class="brand" href="{{ base_url }}">VetCare</a>
+        <nav aria-label="Navigation principale">
+            <a href="{{ base_url }}#services">Services</a>
+            <a href="{{ base_url }}#horaires">Horaires</a>
+            <a href="{{ base_url }}#informations">Informations</a>
+            <a class="login-link" href="{{ base_url }}login" aria-label="Se connecter">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 17l5-5-5-5"></path>
+                    <path d="M15 12H3"></path>
+                    <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
+                </svg>
+            </a>
         </nav>
     </header>
     <main>
