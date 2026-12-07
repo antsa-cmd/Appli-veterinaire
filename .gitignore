@@ -6,6 +6,7 @@
 /app/config/config.php
 /.env
 /database.sqlite
+/database/*.sqlite
 /app/cache/*
 !/app/cache/.gitkeep
 /app/log/*

@@ -1,0 +1,57 @@
+{% extends 'auth/layout.twig' %}
+
+{% block title %}Inscription | VetCare{% endblock %}
+
+{% block content %}
+    <div class="form-heading">
+        <p class="eyebrow">NOUVEAU COMPTE</p>
+        <h2>Rejoindre VetCare</h2>
+        <p class="intro">Crée ton accès à l’espace clinique.</p>
+    </div>
+
+    {% if errors.form is defined %}
+        <div class="notice notice-error" role="alert">{{ errors.form }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ base_url }}register" class="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="field">
+            <label for="full_name">Nom complet</label>
+            <input id="full_name" name="full_name" type="text" value="{{ full_name }}"
+                   autocomplete="name" maxlength="160" required
+                   {% if errors.full_name is defined %}aria-invalid="true" aria-describedby="full_name_error"{% endif %}>
+            {% if errors.full_name is defined %}<p class="field-error" id="full_name_error">{{ errors.full_name }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input id="email" name="email" type="email" value="{{ email }}"
+                   autocomplete="email" inputmode="email" maxlength="254" required
+                   {% if errors.email is defined %}aria-invalid="true" aria-describedby="email_error"{% endif %}>
+            {% if errors.email is defined %}<p class="field-error" id="email_error">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="password">Mot de passe</label>
+                <input id="password" name="password" type="password" autocomplete="new-password"
+                       minlength="12" required
+                       {% if errors.password is defined %}aria-invalid="true" aria-describedby="password_error"{% endif %}>
+                {% if errors.password is defined %}<p class="field-error" id="password_error">{{ errors.password }}</p>{% endif %}
+            </div>
+            <div class="field">
+                <label for="password_confirmation">Confirmation</label>
+                <input id="password_confirmation" name="password_confirmation" type="password"
+                       autocomplete="new-password" minlength="12" required
+                       {% if errors.password_confirmation is defined %}aria-invalid="true" aria-describedby="confirmation_error"{% endif %}>
+                {% if errors.password_confirmation is defined %}<p class="field-error" id="confirmation_error">{{ errors.password_confirmation }}</p>{% endif %}
+            </div>
+        </div>
+
+        <p class="form-hint">12 caractères minimum.</p>
+        <button class="primary-button" type="submit">Créer mon compte <span aria-hidden="true">→</span></button>
+    </form>
+
+    <p class="switch-auth">Déjà inscrit ? <a href="{{ base_url }}login">Se connecter</a></p>
+{% endblock %}

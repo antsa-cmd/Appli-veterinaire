@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#183f3b">
+    <title>{% block title %}VetCare{% endblock %}</title>
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+</head>
+<body>
+    <main class="auth-shell">
+        <aside class="brand-panel" aria-label="VetCare">
+            <a class="brand" href="{{ base_url }}" aria-label="VetCare, accueil">
+                <span class="brand-mark" aria-hidden="true">V</span>
+                <span>VetCare</span>
+            </a>
+            <div class="brand-copy">
+                <p class="eyebrow">ESPACE CLINIQUE</p>
+                <h1>Le soin commence par une bonne écoute.</h1>
+                <p>Un espace de travail dédié à votre équipe et à vos patients.</p>
+            </div>
+            <div class="panel-foot">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Votre espace vétérinaire</span>
+            </div>
+        </aside>
+        <section class="form-panel">
+            <div class="mobile-brand" aria-hidden="true">
+                <span class="brand-mark">V</span>
+                <span>VetCare</span>
+            </div>
+            <div class="form-wrap">
+                {% block content %}{% endblock %}
+            </div>
+            <footer class="form-footer">VetCare <span aria-hidden="true">·</span> Gestion vétérinaire</footer>
+        </section>
+    </main>
+</body>
+</html>
