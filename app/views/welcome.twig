@@ -1,25 +1,57 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Welcome — FlightPHP Skeleton{% endblock %}
+{% block title %}Accueil — Clinique vétérinaire VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Welcome to FlightPHP</h1>
-    {% if message %}
-        <p>{{ message }}</p>
-    {% endif %}
-    <p class="muted">
-        Environment: <code>{{ env }}</code>
-        · Debug: <code>{{ debug ? 'on' : 'off' }}</code>
-    </p>
-</div>
-<div class="card">
-    <h2>Next steps</h2>
-    <ol>
-        <li>Read <code>AGENTS.md</code> for AI-friendly project rules</li>
-        <li>Run <code>php runway migrate</code> to create the sample posts table</li>
-        <li>Open <a href="{{ base_url }}posts">/posts</a> for the ActiveRecord example</li>
-        <li>Add a route in <code>app/config/routes.php</code> and a controller under <code>App\Controller</code></li>
-    </ol>
+<section class="home-hero">
+    <div class="home-hero__content">
+        <p class="home-hero__eyebrow">Bienvenue chez VetCare</p>
+        <h1>Clinique vétérinaire VetCare</h1>
+        <p>
+            Votre clinique dédiée à la santé et au bien-être de vos animaux.
+            Notre équipe vous accompagne avec attention et professionnalisme
+            dans un environnement chaleureux et rassurant.
+        </p>
+    </div>
+    <a class="scroll-cue" href="#services" aria-label="Découvrir les services plus bas">
+        <span aria-hidden="true"></span>
+    </a>
+</section>
+
+<div class="home-content">
+    <section class="card" id="services">
+        <h2>Nos principaux services</h2>
+        <ul>
+            <li>Consultations générales et suivi médical</li>
+            <li>Vaccination et prévention des maladies</li>
+            <li>Chirurgie et soins vétérinaires</li>
+            <li>Toilettage et hygiène animale</li>
+            <li>Conseils nutritionnels et alimentation</li>
+        </ul>
+    </section>
+
+    <section class="card" id="horaires">
+        <h2>Nos horaires</h2>
+        <p>
+            Lundi – Vendredi : 08h00 – 17h30<br>
+            Samedi : 08h00 – 12h30<br>
+            Dimanche et jours fériés : Fermé
+        </p>
+    </section>
+
+    <section class="card" id="informations">
+        <h2>Informations importantes</h2>
+        <ul>
+            <li>Adresse : Analamahitsy, Antananarivo, Madagascar</li>
+            <li>Téléphone : +261 34 12 345 67</li>
+            <li>E-mail : contact@vetcare.mg</li>
+            <li>Prise de rendez-vous disponible en ligne.</li>
+        </ul>
+    </section>
 </div>
 {% endblock %}
