@@ -1,0 +1,42 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Nos services — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <h1>Nos services</h1>
+        <p>Découvrez les services proposés par notre clinique vétérinaire.</p>
+
+        {% if services is empty %}
+            <p class="muted">Aucun service n’est actuellement affiché.</p>
+        {% else %}
+            <div class="service-grid">
+                {% for service in services %}
+                    <article class="card service-card">
+                        <h2>
+                            <a class="service-title-link" href="{{ base_url }}services/{{ service.id }}">
+                                {{ service.name }}
+                            </a>
+                        </h2>
+
+                        {% if service.description %}
+                            <p>{{ service.description }}</p>
+                        {% endif %}
+
+                        <a class="service-details-link"
+                           href="{{ base_url }}services/{{ service.id }}">
+                            Voir le détail <span aria-hidden="true">→</span>
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

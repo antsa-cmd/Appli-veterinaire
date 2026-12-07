@@ -7,7 +7,7 @@
  * @var \flight\Engine<object> $app
  * @var \App\Utils\Config $config
  */
-
+use App\Controller\ServiceController;
 use App\Controller\HomeController;
 use App\Controller\AuthController;
 use App\Controller\PostController;
@@ -24,6 +24,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/login', [AuthController::class, 'login']);
         $router->get('/register', [AuthController::class, 'registerForm']);
         $router->post('/register', [AuthController::class, 'register']);
+        $router->get('/services', [ServiceController::class, 'index']);
+        $router->get('/services/@id:[0-9]+', [ServiceController::class, 'show']);
 
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
