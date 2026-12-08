@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\SqliteDatabaseInitializer;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -56,6 +57,13 @@ if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExten
 $db = null;
 if (DatabaseFactory::isEnabled($config)) {
     $db = DatabaseFactory::create($config);
+    if (strtolower((string) $config->get('database.driver', '')) === 'sqlite') {
+        SqliteDatabaseInitializer::initialize(
+            $db,
+            $projectRoot,
+            strtolower($config->env()) === 'development'
+        );
+    }
     // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
     $app->map('db', function () use ($db) {
         return $db;

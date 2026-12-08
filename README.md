@@ -50,11 +50,17 @@ That step copies `config_sample.php` → `config.php`, `.env.example` → `.env`
 composer start
 # → http://localhost:8000
 
-# Sample data (posts table + ActiveRecord example)
+# A new SQLite database is initialized automatically on first startup.
+# In development, database/seed.sql also loads demo data.
+# Create the sample posts table separately:
 php runway migrate
 # → http://localhost:8000/posts
 # → http://localhost:8000/api/posts
 ```
+
+The demo seed is not loaded in production. Existing databases are preserved;
+the automatic schema and seed initialization only runs when the `users` table
+does not exist.
 
 ### Docker
 
