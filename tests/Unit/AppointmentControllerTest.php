@@ -249,6 +249,85 @@ class AppointmentControllerTest extends TestCase
         self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM notifications'));
     }
 
+    public function testAdminAppointmentListFiltersByDateStatusAndService(): void
+    {
+        $db = $this->createDatabase();
+        $date = (new DateTimeImmutable('+5 days'))->format('Y-m-d');
+        $insertAppointment = static function (
+            int $serviceId,
+            string $requestedAt,
+            string $status
+        ) use ($db): int {
+            $db->runQuery(
+                'INSERT INTO appointments
+                    (customer_id, service_id, animal_name, animal_species, requested_at, request_details,
+                     status, decision_reason)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    1,
+                    $serviceId,
+                    'Milo',
+                    'Chien',
+                    $requestedAt,
+                    '{"fields":{"reason":"Contrôle"},"message":""}',
+                    $status,
+                    $status === 'rejected' ? 'Créneau indisponible' : null,
+                ]
+            );
+
+            return (int) $db->lastInsertId();
+        };
+
+        $pendingId = $insertAppointment(4, $date . ' 09:00:00', 'pending');
+        $insertAppointment(5, $date . ' 10:00:00', 'accepted');
+        $insertAppointment(4, $date . ' 11:00:00', 'rejected');
+        $insertAppointment(4, $date . ' 12:00:00', 'pending');
+        $insertAppointment(4, (new DateTimeImmutable('+6 days'))->format('Y-m-d') . ' 09:00:00', 'pending');
+        $db->runQuery(
+            'INSERT INTO appointment_cancellations (appointment_id, user_id) VALUES (?, ?)',
+            [$pendingId, 2]
+        );
+
+        $session = $this->userSession(1, 'admin');
+        foreach ([
+            ['status' => 'accepted', 'service_id' => '5'],
+            ['status' => 'rejected', 'service_id' => '4'],
+        ] as $filter) {
+            $query = ['date' => $date] + $filter;
+            $app = $this->createApp([], $query);
+            $app->expects($this->once())
+                ->method('render')
+                ->with('admin/appointments/index', $this->callback(
+                    static function (array $data) use ($date, $filter): bool {
+                        return count($data['appointments']) === 1
+                            && $data['appointments'][0]['status'] === $filter['status']
+                            && $data['filters']['date'] === $date
+                            && $data['filters']['status'] === $filter['status']
+                            && $data['filters']['service_id'] === $filter['service_id']
+                            && $data['filters_applied'] === true;
+                    }
+                ));
+
+            (new AppointmentController($app, $db, $session, $this->config()))->adminIndex();
+        }
+
+        $pendingApp = $this->createApp([], [
+            'date' => $date,
+            'status' => 'pending',
+            'service_id' => '4',
+        ]);
+        $pendingApp->expects($this->once())
+            ->method('render')
+            ->with('admin/appointments/index', $this->callback(static function (array $data) use ($date): bool {
+                return count($data['appointments']) === 1
+                    && $data['appointments'][0]['status'] === 'pending'
+                    && $data['filters']['date'] === $date
+                    && $data['filters']['service_id'] === '4';
+            }));
+
+        (new AppointmentController($pendingApp, $db, $session, $this->config()))->adminIndex();
+    }
+
     public function testClientCanCancelOwnPendingAppointment(): void
     {
         $db = $this->createDatabase();

@@ -14,8 +14,50 @@
         <p class="eyebrow">ADMINISTRATION</p>
         <h1>Demandes de rendez-vous</h1>
         {% if success %}<div class="notice notice-success" role="status">{{ success }}</div>{% endif %}
+        <form class="appointment-filters" method="get" action="{{ base_url }}admin/appointments">
+            <div class="appointment-filters__grid">
+                <div class="field">
+                    <label for="filter-date">Date souhaitée</label>
+                    <input id="filter-date" type="date" name="date" value="{{ filters.date }}">
+                    {% if filter_errors.date %}<p class="field-error">{{ filter_errors.date }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="filter-status">Statut</label>
+                    <select id="filter-status" name="status">
+                        <option value="">Tous les statuts</option>
+                        {% for value, label in status_options %}
+                            <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if filter_errors.status %}<p class="field-error">{{ filter_errors.status }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="filter-service">Type de service</label>
+                    <select id="filter-service" name="service_id">
+                        <option value="">Tous les services</option>
+                        {% for service in service_options %}
+                            <option value="{{ service.id }}"
+                                    {% if filters.service_id == service.id %}selected{% endif %}>
+                                {{ service.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if filter_errors.service_id %}<p class="field-error">{{ filter_errors.service_id }}</p>{% endif %}
+                </div>
+            </div>
+            <div class="appointment-filter-actions">
+                <button class="primary-button" type="submit">Filtrer</button>
+                <a class="secondary-button" href="{{ base_url }}admin/appointments">Réinitialiser</a>
+            </div>
+        </form>
         {% if appointments is empty %}
-            <p>Aucune demande de rendez-vous n’est enregistrée.</p>
+            {% if filters_applied %}
+                <p>Aucune demande ne correspond aux filtres sélectionnés.</p>
+            {% else %}
+                <p>Aucune demande de rendez-vous n’est enregistrée.</p>
+            {% endif %}
         {% else %}
             <div class="appointment-list">
                 {% for appointment in appointments %}

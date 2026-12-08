@@ -79,6 +79,59 @@
     margin: 24px 0;
 }
 
+.appointment-filters {
+    display: grid;
+    gap: 16px;
+    margin: 24px 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+}
+
+.appointment-filters__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 14px;
+}
+
+.appointment-filters .field input,
+.appointment-filters .field select {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #cbd6cf;
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--white);
+    font: inherit;
+}
+
+.appointment-filters .field input:focus,
+.appointment-filters .field select:focus {
+    border-color: var(--green);
+    outline: 3px solid rgb(24 63 59 / 13%);
+}
+
+.appointment-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.appointment-filter-actions .primary-button {
+    min-height: 42px;
+    margin: 0;
+}
+
+.appointment-filter-actions .secondary-button {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    text-decoration: none;
+}
+
 .appointment-item {
     padding: 22px;
     border: 1px solid var(--line);

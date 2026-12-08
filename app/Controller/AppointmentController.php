@@ -378,12 +378,90 @@ class AppointmentController
             return;
         }
 
-        $appointments = $this->appointmentRows('', [], true);
+        $query = $this->app->request()->query;
+        $date = $this->input($query, 'date');
+        $status = $this->input($query, 'status');
+        $serviceIdInput = $this->input($query, 'service_id');
+        $filterErrors = [];
+        $conditions = [];
+        $params = [];
+        $statusOptions = [
+            'pending' => 'En attente',
+            'accepted' => 'Traité',
+            'rejected' => 'Refusé',
+            'cancelled' => 'Annulé par le client',
+        ];
+
+        if ($date !== '') {
+            if ($this->isValidDate($date)) {
+                $conditions[] = 'DATE(a.requested_at) = ?';
+                $params[] = $date;
+            } else {
+                $filterErrors['date'] = 'Choisis une date valide.';
+            }
+        }
+
+        if ($status !== '') {
+            if (!array_key_exists($status, $statusOptions)) {
+                $filterErrors['status'] = 'Choisis un statut valide.';
+                $status = '';
+            } elseif ($status === 'cancelled') {
+                $conditions[] = 'ac.appointment_id IS NOT NULL';
+            } else {
+                $conditions[] = 'ac.appointment_id IS NULL AND a.status = ?';
+                $params[] = $status;
+            }
+        }
+
+        $serviceOptions = [];
+        foreach ($this->db->fetchAll(
+            'SELECT id, name FROM products WHERE item_type = \'service\' ORDER BY name ASC'
+        ) as $serviceRow) {
+            $service = $this->rowData($serviceRow);
+            $serviceOptions[] = [
+                'id' => (int) $service['id'],
+                'name' => (string) $service['name'],
+            ];
+        }
+
+        if ($serviceIdInput !== '') {
+            $serviceId = filter_var(
+                $serviceIdInput,
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 1]]
+            );
+            $serviceIds = array_column($serviceOptions, 'id');
+            if ($serviceId === false || !in_array((int) $serviceId, $serviceIds, true)) {
+                $filterErrors['service_id'] = 'Choisis un type de service valide.';
+                $serviceIdInput = '';
+            } else {
+                $conditions[] = 'p.id = ?';
+                $params[] = (int) $serviceId;
+            }
+        }
+
+        $appointments = $this->appointmentRows(
+            $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions),
+            $params,
+            true
+        );
         $flash = (string) $this->session->get('admin.appointments.flash', '');
         $this->session->delete('admin.appointments.flash');
 
         $this->app->render('admin/appointments/index', [
             'appointments' => $appointments,
+            'filters' => [
+                'date' => $date,
+                'status' => $status,
+                'service_id' => $serviceIdInput,
+            ],
+            'filter_errors' => $filterErrors,
+            'status_options' => $statusOptions,
+            'service_options' => $serviceOptions,
+            'filters_applied' => $date !== ''
+                || $status !== ''
+                || $serviceIdInput !== ''
+                || $filterErrors !== [],
             'csrf_token' => $this->csrfToken(),
             'success' => $flash,
         ]);
