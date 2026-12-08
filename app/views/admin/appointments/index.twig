@@ -1,0 +1,70 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Gestion des rendez-vous — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Demandes de rendez-vous</h1>
+        {% if success %}<div class="notice notice-success" role="status">{{ success }}</div>{% endif %}
+        {% if appointments is empty %}
+            <p>Aucune demande de rendez-vous n’est enregistrée.</p>
+        {% else %}
+            <div class="appointment-list">
+                {% for appointment in appointments %}
+                    <article class="appointment-item">
+                        <div class="appointment-item__heading">
+                            <div>
+                                <p class="eyebrow">{{ appointment.service_name }}</p>
+                                <h2>{{ appointment.animal_name }} <span class="muted">({{ appointment.animal_species }})</span></h2>
+                            </div>
+                            <span class="appointment-status appointment-status--{{ appointment.status }}">
+                                {% if appointment.status == 'pending' %}En attente
+                                {% elseif appointment.status == 'accepted' %}Accepté
+                                {% else %}Refusé{% endif %}
+                            </span>
+                        </div>
+                        <p><strong>Client :</strong> {{ appointment.customer_name }} ·
+                           {{ appointment.customer_phone|default('Téléphone non renseigné') }} ·
+                           {{ appointment.customer_email|default('E-mail non renseigné') }}</p>
+                        <p><strong>Date souhaitée :</strong> {{ appointment.requested_at|date('d/m/Y à H:i') }}</p>
+                        {% if appointment.details %}
+                            <dl class="appointment-details">
+                                {% for detail in appointment.details %}
+                                    <dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd>
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+                        {% if appointment.status == 'pending' %}
+                            <div class="appointment-decisions">
+                                <form method="post" action="{{ base_url }}admin/appointments/{{ appointment.id }}/decision">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="status" value="accepted">
+                                    <button class="primary-button" type="submit">Accepter la demande</button>
+                                </form>
+                                <form method="post" action="{{ base_url }}admin/appointments/{{ appointment.id }}/decision">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="status" value="rejected">
+                                    <label for="reason-{{ appointment.id }}">Motif obligatoire en cas de refus</label>
+                                    <textarea id="reason-{{ appointment.id }}" name="decision_reason"
+                                              rows="2" maxlength="1000" required></textarea>
+                                    <button class="danger-button" type="submit">Refuser la demande</button>
+                                </form>
+                            </div>
+                        {% elseif appointment.decision_reason %}
+                            <p class="appointment-reason"><strong>Motif du refus :</strong> {{ appointment.decision_reason }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -20,6 +20,15 @@ class SqliteDatabaseInitializerTest extends TestCase
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'customers'"
         ));
         self::assertNotNull($db->fetchRow(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'customer_accounts'"
+        ));
+        self::assertNotNull($db->fetchRow(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'appointments'"
+        ));
+        self::assertNotNull($db->fetchRow(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notifications'"
+        ));
+        self::assertNotNull($db->fetchRow(
             "SELECT id FROM users WHERE email = 'admin@vetcare.test'"
         ));
         self::assertSame(4, (int) $db->fetchColumn('SELECT COUNT(*) FROM customers')[0]);

@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\AppointmentController;
+use App\Utils\Config;
+use App\Utils\SqliteDatabaseInitializer;
+use DateTimeImmutable;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\net\Request;
+use flight\Session;
+use flight\util\Collection;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+
+class AppointmentControllerTest extends TestCase
+{
+    public function testBookingCreatesCustomerLinkAndPendingAppointment(): void
+    {
+        $db = $this->createDatabase();
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'service_id' => '4',
+            'animal_name' => 'Milo',
+            'animal_species' => 'Chien',
+            'requested_at' => (new DateTimeImmutable('+2 days'))->format('Y-m-d\\TH:i'),
+            'phone' => '034 12 345 67',
+            'address' => 'Antananarivo',
+            'reason' => 'Contrôle annuel',
+            'symptoms' => '',
+            'since_when' => '',
+        ]);
+        $app->expects($this->never())->method('render');
+        $app->expects($this->once())->method('redirect')->with('/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->create();
+
+        $customerId = (int) $db->fetchField(
+            'SELECT customer_id FROM customer_accounts WHERE user_id = ?',
+            [2]
+        );
+        self::assertGreaterThan(0, $customerId);
+        self::assertSame(
+            1,
+            (int) $db->fetchField('SELECT COUNT(*) FROM appointments WHERE customer_id = ?', [$customerId])
+        );
+        self::assertSame(
+            'Milo',
+            (string) $db->fetchField('SELECT animal_name FROM appointments WHERE customer_id = ?', [$customerId])
+        );
+        self::assertSame(
+            'pending',
+            (string) $db->fetchField('SELECT status FROM appointments WHERE customer_id = ?', [$customerId])
+        );
+        $details = json_decode(
+            (string) $db->fetchField('SELECT request_details FROM appointments WHERE customer_id = ?', [$customerId]),
+            true
+        );
+        self::assertSame('Contrôle annuel', $details['fields']['reason']);
+    }
+
+    public function testBookingRejectsInvalidCsrfToken(): void
+    {
+        $db = $this->createDatabase();
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp(['csrf_token' => 'wrong-token']);
+        $app->expects($this->once())->method('halt')->with(
+            403,
+            'Jeton de sécurité invalide. Recharge la page et réessaie.'
+        );
+        $app->expects($this->never())->method('redirect');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->create();
+
+        self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM appointments'));
+    }
+
+    public function testSelectingVaccinationShowsVaccinationSpecificFields(): void
+    {
+        $db = $this->createDatabase();
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp([], ['service_id' => '5']);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('appointments/new', $this->callback(static function (array $data): bool {
+                $fieldNames = array_column($data['fields'], 'name');
+                return $data['service'] instanceof \App\Model\Product
+                    && in_array('vaccine_requested', $fieldNames, true)
+                    && in_array('last_vaccination_date', $fieldNames, true);
+            }));
+        $app->expects($this->never())->method('redirect');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->newForm();
+    }
+
+    public function testAdminRejectionRequiresReasonAndCreatesNotification(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
+            [1, 2]
+        );
+        $db->runQuery(
+            'INSERT INTO appointments
+                (customer_id, service_id, animal_name, animal_species, requested_at, request_details)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [
+                1,
+                4,
+                'Milo',
+                'Chien',
+                (new DateTimeImmutable('+2 days'))->format('Y-m-d H:i:s'),
+                '{"fields":{"reason":"Contrôle"},"message":""}',
+            ]
+        );
+        $session = $this->userSession(1, 'admin');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'status' => 'rejected',
+            'decision_reason' => 'Créneau indisponible',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/admin/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->decide(1);
+
+        self::assertSame(
+            'rejected',
+            (string) $db->fetchField('SELECT status FROM appointments WHERE id = ?', [1])
+        );
+        self::assertSame(
+            1,
+            (int) $db->fetchField('SELECT COUNT(*) FROM notifications WHERE user_id = ?', [2])
+        );
+        self::assertStringContainsString(
+            'Créneau indisponible',
+            (string) $db->fetchField('SELECT message FROM notifications WHERE user_id = ?', [2])
+        );
+    }
+
+    public function testAdminCannotRejectWithoutReason(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
+            [1, 2]
+        );
+        $db->runQuery(
+            'INSERT INTO appointments
+                (customer_id, service_id, animal_name, animal_species, requested_at, request_details)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [1, 4, 'Milo', 'Chien', '2027-01-01 10:00:00', '{"fields":{},"message":""}']
+        );
+        $session = $this->userSession(1, 'admin');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'status' => 'rejected',
+            'decision_reason' => '  ',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/admin/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->decide(1);
+
+        self::assertSame(
+            'pending',
+            (string) $db->fetchField('SELECT status FROM appointments WHERE id = ?', [1])
+        );
+        self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM notifications'));
+    }
+
+    /**
+     * @param array<string,string> $requestData
+     * @param array<string,string> $queryData
+     * @return Engine&MockObject
+     */
+    private function createApp(array $requestData, array $queryData = []): Engine
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'render', 'redirect', 'halt'])
+            ->getMock();
+        $request = new Request();
+        $request->data = new Collection($requestData);
+        $request->query = new Collection($queryData);
+        $app->method('request')->willReturn($request);
+
+        return $app;
+    }
+
+    private function createDatabase(): SimplePdo
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        SqliteDatabaseInitializer::initialize($db, dirname(__DIR__, 2), true);
+
+        return $db;
+    }
+
+    private function userSession(int $userId, string $role): Session
+    {
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.user', ['id' => $userId, 'role' => $role]);
+        $session->set('auth.csrf_token', 'valid-token');
+
+        return $session;
+    }
+
+    private function config(): Config
+    {
+        return new Config(['app' => ['base_url' => '/']]);
+    }
+}

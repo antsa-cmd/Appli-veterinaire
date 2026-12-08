@@ -1,0 +1,169 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Prendre rendez-vous — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card appointment-card">
+        {% if service %}
+            <p><a href="{{ base_url }}appointments/new">← Choisir un autre service</a></p>
+            <p class="eyebrow">DEMANDE DE RENDEZ-VOUS</p>
+            <h1>{{ service.name }}</h1>
+            <p>Choisis une date souhaitée et complète les informations utiles au vétérinaire.</p>
+
+            {% if customer %}
+                <div class="appointment-account-note">
+                    Cette demande sera liée au dossier client de <strong>{{ customer.full_name }}</strong>.
+                </div>
+            {% else %}
+                <div class="appointment-account-note">
+                    Après l’envoi, un dossier client sera créé et lié à ton compte.
+                    Tes informations de compte seront utilisées pour ton nom et ton e-mail.
+                </div>
+            {% endif %}
+
+            {% if errors %}
+                <div class="notice notice-error" role="alert">
+                    Certains champs sont à corriger. Vérifie les indications ci-dessous.
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ base_url }}appointments" class="appointment-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="service_id" value="{{ service.id }}">
+
+                {% if errors.service_id %}
+                    <p class="field-error" role="alert">{{ errors.service_id }}</p>
+                {% endif %}
+
+                {% if not customer %}
+                    <fieldset>
+                        <legend>Tes coordonnées</legend>
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="account_full_name">Nom complet</label>
+                                <input id="account_full_name" value="{{ user.full_name }}" readonly>
+                            </div>
+                            <div class="field">
+                                <label for="account_email">Adresse e-mail</label>
+                                <input id="account_email" type="email" value="{{ user.email }}" readonly>
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="phone">Téléphone</label>
+                                <input id="phone" name="phone" type="tel" maxlength="40"
+                                       value="{{ values.phone|default('') }}" required
+                                       aria-invalid="{{ errors.phone ? 'true' : 'false' }}">
+                                {% if errors.phone %}<p class="field-error">{{ errors.phone }}</p>{% endif %}
+                            </div>
+                            <div class="field">
+                                <label for="address">Adresse <span class="muted">(facultatif)</span></label>
+                                <input id="address" name="address" maxlength="255"
+                                       value="{{ values.address|default('') }}"
+                                       aria-invalid="{{ errors.address ? 'true' : 'false' }}">
+                                {% if errors.address %}<p class="field-error">{{ errors.address }}</p>{% endif %}
+                            </div>
+                        </div>
+                    </fieldset>
+                {% endif %}
+
+                <fieldset>
+                    <legend>Ton animal</legend>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="animal_name">Nom de l’animal</label>
+                            <input id="animal_name" name="animal_name" maxlength="100" required
+                                   value="{{ values.animal_name|default('') }}"
+                                   aria-invalid="{{ errors.animal_name ? 'true' : 'false' }}">
+                            {% if errors.animal_name %}<p class="field-error">{{ errors.animal_name }}</p>{% endif %}
+                        </div>
+                        <div class="field">
+                            <label for="animal_species">Espèce</label>
+                            <input id="animal_species" name="animal_species" maxlength="100"
+                                   placeholder="Chien, chat, lapin…" required
+                                   value="{{ values.animal_species|default('') }}"
+                                   aria-invalid="{{ errors.animal_species ? 'true' : 'false' }}">
+                            {% if errors.animal_species %}<p class="field-error">{{ errors.animal_species }}</p>{% endif %}
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Informations sur le service</legend>
+                    {% for field in fields %}
+                        <div class="field">
+                            <label for="{{ field.name }}">
+                                {{ field.label }}{% if field.required %} <span aria-hidden="true">*</span>{% endif %}
+                            </label>
+                            {% if field.type == 'textarea' %}
+                                <textarea id="{{ field.name }}" name="{{ field.name }}" rows="3"
+                                          maxlength="1000" {% if field.required %}required{% endif %}
+                                          aria-invalid="{{ field.error ? 'true' : 'false' }}">{{ field.value }}</textarea>
+                            {% else %}
+                                <input id="{{ field.name }}" name="{{ field.name }}" type="{{ field.type }}"
+                                       maxlength="1000" value="{{ field.value }}"
+                                       {% if field.required %}required{% endif %}
+                                       aria-invalid="{{ field.error ? 'true' : 'false' }}">
+                            {% endif %}
+                            {% if field.error %}<p class="field-error">{{ field.error }}</p>{% endif %}
+                        </div>
+                    {% endfor %}
+                </fieldset>
+
+                <fieldset>
+                    <legend>Date et heure souhaitées</legend>
+                    <div class="field">
+                        <label for="requested_at">Date et heure</label>
+                        <input id="requested_at" name="requested_at" type="datetime-local"
+                               min="{{ minimum_time }}" required
+                               value="{{ values.requested_at|default('') }}"
+                               aria-invalid="{{ errors.requested_at ? 'true' : 'false' }}">
+                        {% if errors.requested_at %}<p class="field-error">{{ errors.requested_at }}</p>{% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="message">Message complémentaire <span class="muted">(facultatif)</span></label>
+                        <textarea id="message" name="message" rows="3" maxlength="2000"
+                                  aria-invalid="{{ errors.message ? 'true' : 'false' }}">{{ values.message|default('') }}</textarea>
+                        {% if errors.message %}<p class="field-error">{{ errors.message }}</p>{% endif %}
+                    </div>
+                </fieldset>
+
+                <button class="primary-button" type="submit">
+                    Envoyer ma demande <span aria-hidden="true">→</span>
+                </button>
+                <p class="form-hint">Le rendez-vous sera confirmé après validation par la clinique.</p>
+            </form>
+        {% else %}
+            <p class="eyebrow">VOTRE ANIMAL, NOTRE PRIORITÉ</p>
+            <h1>Prendre rendez-vous</h1>
+            <p>Choisis un service pour afficher son formulaire de demande personnalisé.</p>
+            {% if errors.service_id %}
+                <div class="notice notice-error" role="alert">{{ errors.service_id }}</div>
+            {% endif %}
+            {% if services is empty %}
+                <p class="muted">Aucun service n’est actuellement disponible.</p>
+            {% else %}
+                <div class="service-grid appointment-service-grid">
+                    {% for item in services %}
+                        <article class="card service-card">
+                            <h2>{{ item.name }}</h2>
+                            {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                            <a class="primary-button"
+                               href="{{ base_url }}appointments/new?service_id={{ item.id }}">
+                                Choisir ce service <span aria-hidden="true">→</span>
+                            </a>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

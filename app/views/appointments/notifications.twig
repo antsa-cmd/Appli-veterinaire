@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Notifications — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <p class="eyebrow">ESPACE CLIENT</p>
+        <h1>Notifications</h1>
+        {% if notifications is empty %}
+            <p>Tu n’as pas encore de notification.</p>
+        {% else %}
+            <ul class="notification-list">
+                {% for notification in notifications %}
+                    <li class="notification-item{% if not notification.is_read %} notification-item--unread{% endif %}">
+                        <div>
+                            <p>{{ notification.message }}</p>
+                            <time datetime="{{ notification.created_at }}">{{ notification.created_at|date('d/m/Y à H:i') }}</time>
+                        </div>
+                        {% if not notification.is_read %}
+                            <form method="post" action="{{ base_url }}notifications/{{ notification.id }}/read">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button class="secondary-button" type="submit">Marquer comme lue</button>
+                            </form>
+                        {% else %}
+                            <span class="muted">Lue</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

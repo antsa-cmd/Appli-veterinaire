@@ -33,6 +33,10 @@
                            href="{{ base_url }}services/{{ service.id }}">
                             Voir le détail <span aria-hidden="true">→</span>
                         </a>
+                        <a class="primary-button service-booking-link"
+                           href="{{ base_url }}appointments/new?service_id={{ service.id }}">
+                            Prendre rendez-vous <span aria-hidden="true">→</span>
+                        </a>
                     </article>
                 {% endfor %}
             </div>

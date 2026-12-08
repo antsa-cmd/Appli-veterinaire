@@ -73,6 +73,16 @@ class AuthController
         ]);
         $this->session->set('auth.csrf_token', bin2hex(random_bytes(32)));
 
+        $redirectAfterLogin = $this->session->get('auth.redirect_after_login');
+        $this->session->delete('auth.redirect_after_login');
+        if (
+            is_string($redirectAfterLogin)
+            && preg_match('/\Aappointments\/new(?:\?service_id=[1-9][0-9]*)?\z/', $redirectAfterLogin) === 1
+        ) {
+            $this->app->redirect($this->config->baseUrl() . $redirectAfterLogin);
+            return;
+        }
+
         $this->app->redirect($this->config->baseUrl());
     }
 

@@ -1,0 +1,53 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mes rendez-vous — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <p class="eyebrow">ESPACE CLIENT</p>
+        <h1>Mes rendez-vous</h1>
+        {% if success %}<div class="notice notice-success" role="status">{{ success }}</div>{% endif %}
+        {% if appointments is empty %}
+            <p>Tu n’as pas encore de demande de rendez-vous.</p>
+            <a class="primary-button" href="{{ base_url }}appointments/new">Prendre rendez-vous <span aria-hidden="true">→</span></a>
+        {% else %}
+            <div class="appointment-list">
+                {% for appointment in appointments %}
+                    <article class="appointment-item">
+                        <div class="appointment-item__heading">
+                            <div>
+                                <p class="eyebrow">{{ appointment.service_name }}</p>
+                                <h2>{{ appointment.animal_name }} <span class="muted">({{ appointment.animal_species }})</span></h2>
+                            </div>
+                            <span class="appointment-status appointment-status--{{ appointment.status }}">
+                                {% if appointment.status == 'pending' %}En attente
+                                {% elseif appointment.status == 'accepted' %}Accepté
+                                {% else %}Refusé{% endif %}
+                            </span>
+                        </div>
+                        <p><strong>Date souhaitée :</strong> {{ appointment.requested_at|date('d/m/Y à H:i') }}</p>
+                        {% if appointment.details %}
+                            <dl class="appointment-details">
+                                {% for detail in appointment.details %}
+                                    <dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd>
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+                        {% if appointment.decision_reason %}
+                            <p class="appointment-reason"><strong>Motif du refus :</strong> {{ appointment.decision_reason }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+            <a class="primary-button" href="{{ base_url }}appointments/new">Demander un autre rendez-vous <span aria-hidden="true">→</span></a>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -5,6 +5,7 @@
 {% block head %}
     <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
     <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
 {% endblock %}
 
 {% block body %}
@@ -12,6 +13,7 @@
     <section class="card">
         <h1>Liste des clients</h1>
         <p>Consultez les coordonnées des clients de la clinique.</p>
+        {% if success %}<div class="notice notice-success" role="status">{{ success }}</div>{% endif %}
 
         {% if customers is empty %}
             <p class="muted">Aucun client n’est enregistré.</p>
@@ -24,6 +26,7 @@
                             <th>Téléphone</th>
                             <th>E-mail</th>
                             <th>Adresse</th>
+                            <th>Compte associé</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -33,6 +36,27 @@
                                 <td>{{ customer.phone|default('—') }}</td>
                                 <td>{{ customer.email|default('—') }}</td>
                                 <td>{{ customer.address|default('—') }}</td>
+                                <td>
+                                    {% if customer.account_email %}
+                                        {{ customer.account_email }}
+                                    {% elseif unlinked_users is not empty %}
+                                        <form method="post"
+                                              action="{{ base_url }}admin/customers/{{ customer.id }}/link-account"
+                                              class="customer-link-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <label class="sr-only" for="user-{{ customer.id }}">Compte à associer</label>
+                                            <select id="user-{{ customer.id }}" name="user_id" required>
+                                                <option value="">Choisir un compte</option>
+                                                {% for account in unlinked_users %}
+                                                    <option value="{{ account.id }}">{{ account.full_name }} · {{ account.email }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button class="secondary-button" type="submit">Associer</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="muted">Aucun compte disponible</span>
+                                    {% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                     </tbody>

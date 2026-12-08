@@ -14,6 +14,7 @@ use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use App\Controller\CustomerController;
+use App\Controller\AppointmentController;
 use App\Middleware\AdminMiddleware;
 use flight\net\Router;
 
@@ -29,6 +30,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/register', [AuthController::class, 'register']);
         $router->get('/services', [ServiceController::class, 'index']);
         $router->get('/services/@id:[0-9]+', [ServiceController::class, 'show']);
+        $router->get('/appointments/new', [AppointmentController::class, 'newForm']);
+        $router->post('/appointments', [AppointmentController::class, 'create']);
+        $router->get('/appointments', [AppointmentController::class, 'index']);
+        $router->get('/notifications', [AppointmentController::class, 'notifications']);
+        $router->post('/notifications/@id:[0-9]+/read', [AppointmentController::class, 'markNotificationRead']);
 
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
@@ -40,6 +46,9 @@ $router->group('', function (Router $router) use ($config) {
         
         $router->group('/admin', function (Router $router) {
             $router->get('/customers', [CustomerController::class, 'index']);
+            $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
+            $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
+            $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);
         }, [AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);
