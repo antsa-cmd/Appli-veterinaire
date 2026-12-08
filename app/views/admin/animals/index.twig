@@ -1,0 +1,63 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Liste des animaux — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Liste des animaux</h1>
+        <p>Chaque animal est associé à son propriétaire dans le dossier client.</p>
+
+        {% if animals is empty %}
+            <p class="muted">Aucun animal n’est enregistré.</p>
+        {% else %}
+            <div class="customer-table-wrap">
+                <table class="customer-table">
+                    <thead>
+                        <tr>
+                            <th>Animal</th>
+                            <th>Type</th>
+                            <th>Race</th>
+                            <th>Âge estimé</th>
+                            <th>Propriétaire</th>
+                            <th>Contact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for animal in animals %}
+                            <tr>
+                                <td>{{ animal.name }}</td>
+                                <td>{{ animal.species }}</td>
+                                <td>{{ animal.breed|default('—') }}</td>
+                                <td>
+                                    {% if animal.age_years is not null %}
+                                        {{ animal.age_years }} an{% if animal.age_years != 1 %}s{% endif %}
+                                    {% else %}
+                                        Non renseigné
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ base_url }}admin/customers/{{ animal.customer_id }}">
+                                        {{ animal.owner_name }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {{ animal.owner_phone|default('Téléphone non renseigné') }}<br>
+                                    {{ animal.owner_email|default('E-mail non renseigné') }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

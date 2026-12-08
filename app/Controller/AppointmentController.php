@@ -74,13 +74,50 @@ class AppointmentController
             $errors['service_id'] = 'Choisis un service proposé par la clinique.';
         }
 
+        $linkedCustomerId = $this->linkedCustomerId((int) $user['id']);
+        $animalIdInput = $this->input($data, 'animal_id');
+        $animalId = null;
+        $animalAgeInput = $this->input($data, 'animal_age');
+        $animalAgeYears = 0;
         $animalName = $this->input($data, 'animal_name');
         $animalSpecies = $this->input($data, 'animal_species');
-        if ($animalName === '' || strlen($animalName) > 100) {
-            $errors['animal_name'] = 'Saisis le nom de ton animal (100 caractères maximum).';
+        $animalSpeciesOptions = $this->animalSpeciesOptions();
+
+        if ($animalIdInput !== '') {
+            $existingAnimalId = (int) $animalIdInput;
+            $existingAnimalRows = $linkedCustomerId !== null && $existingAnimalId > 0
+                ? $this->db->fetchAll(
+                    'SELECT id, name, species FROM animals WHERE id = ? AND customer_id = ?',
+                    [$existingAnimalId, $linkedCustomerId]
+                )
+                : [];
+            if ($existingAnimalRows === []) {
+                $errors['animal_id'] = 'Choisis un animal de ton dossier client ou saisis un nouvel animal.';
+            } else {
+                $existingAnimal = $this->rowData($existingAnimalRows[0]);
+                $animalId = (int) $existingAnimal['id'];
+                $animalName = (string) $existingAnimal['name'];
+                $animalSpecies = (string) $existingAnimal['species'];
+            }
         }
-        if ($animalSpecies === '' || strlen($animalSpecies) > 100) {
-            $errors['animal_species'] = 'Saisis son espèce (100 caractères maximum).';
+
+        if ($animalId === null) {
+            if ($animalName === '' || strlen($animalName) > 100) {
+                $errors['animal_name'] = 'Saisis le nom de ton animal (100 caractères maximum).';
+            }
+            $validatedAge = filter_var(
+                $animalAgeInput,
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 0, 'max_range' => 100]]
+            );
+            if ($validatedAge === false) {
+                $errors['animal_age'] = 'Saisis un âge entier entre 0 et 100 ans.';
+            } else {
+                $animalAgeYears = (int) $validatedAge;
+            }
+            if (!in_array($animalSpecies, $animalSpeciesOptions, true)) {
+                $errors['animal_species'] = 'Choisis un type d’animal dans la liste.';
+            }
         }
 
         $requestedAtInput = $this->input($data, 'requested_at');
@@ -95,7 +132,6 @@ class AppointmentController
             $errors['requested_at'] = 'Choisis une date et une heure futures valides.';
         }
 
-        $linkedCustomerId = $this->linkedCustomerId((int) $user['id']);
         $phone = $this->input($data, 'phone');
         $address = $this->input($data, 'address');
         if ($linkedCustomerId === null) {
@@ -131,7 +167,9 @@ class AppointmentController
         }
 
         $values = [
+            'animal_id' => $animalIdInput,
             'animal_name' => $animalName,
+            'animal_age' => $animalAgeInput,
             'animal_species' => $animalSpecies,
             'requested_at' => $requestedAtInput,
             'phone' => $phone,
@@ -155,6 +193,8 @@ class AppointmentController
         $this->db->transaction(function (SimplePdo $db) use (
             $user,
             $linkedCustomerId,
+            $animalId,
+            $animalAgeYears,
             $phone,
             $address,
             $serviceId,
@@ -176,6 +216,17 @@ class AppointmentController
                 );
             }
 
+            if ($animalId === null) {
+                $birthDate = (new DateTimeImmutable('today'))
+                    ->modify('-' . $animalAgeYears . ' years')
+                    ->format('Y-m-d');
+                $db->runQuery(
+                    'INSERT INTO animals (customer_id, name, species, birth_date) VALUES (?, ?, ?, ?)',
+                    [$customerId, $animalName, $animalSpecies, $birthDate]
+                );
+                $animalId = (int) $db->lastInsertId();
+            }
+
             $db->runQuery(
                 'INSERT INTO appointments
                     (customer_id, service_id, animal_name, animal_species, requested_at, request_details)
@@ -188,6 +239,11 @@ class AppointmentController
                     $requestedAt->format('Y-m-d H:i:s'),
                     $encodedDetails,
                 ]
+            );
+            $appointmentId = (int) $db->lastInsertId();
+            $db->runQuery(
+                'INSERT INTO appointment_animals (appointment_id, animal_id) VALUES (?, ?)',
+                [$appointmentId, $animalId]
             );
         });
 
@@ -438,7 +494,6 @@ class AppointmentController
 
     /**
      * @param array<string,mixed> $user
-     * @param array<string,mixed> $user
      * @param array<string,mixed> $values
      * @param array<string,string> $errors
      */
@@ -456,7 +511,22 @@ class AppointmentController
              WHERE ca.user_id = ?',
             [$user['id']]
         );
-        $customer = $customerRows[0] ?? null;
+        $customer = $customerRows === [] ? null : $this->rowData($customerRows[0]);
+        $animals = [];
+        if ($customer !== null) {
+            $animalRows = $this->db->fetchAll(
+                'SELECT id, name, species, birth_date
+                 FROM animals WHERE customer_id = ? ORDER BY name ASC',
+                [(int) $customer['id']]
+            );
+            foreach ($animalRows as $animalRow) {
+                $animal = $this->rowData($animalRow);
+                $animal['age_years'] = $this->ageYears(
+                    $animal['birth_date'] !== null ? (string) $animal['birth_date'] : null
+                );
+                $animals[] = $animal;
+            }
+        }
 
         $fields = [];
         if ($service !== null) {
@@ -476,6 +546,8 @@ class AppointmentController
             'errors' => $errors,
             'values' => $values,
             'customer' => $customer,
+            'animals' => $animals,
+            'animal_species_options' => $this->animalSpeciesOptions(),
             'user' => $user,
             'csrf_token' => $this->csrfToken(),
             'minimum_time' => $minimumTime,
@@ -657,6 +729,33 @@ class AppointmentController
         }
 
         return 'other';
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    private function animalSpeciesOptions(): array
+    {
+        return ['Chien', 'Chat', 'Lapin', 'Oiseau', 'Rongeur', 'Reptile', 'Autre'];
+    }
+
+    private function ageYears(?string $birthDate): ?int
+    {
+        if ($birthDate === null || $birthDate === '') {
+            return null;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate);
+        $errors = DateTimeImmutable::getLastErrors();
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $birthDate
+        ) {
+            return null;
+        }
+
+        return (int) $date->diff(new DateTimeImmutable('today'))->y;
     }
 
     private function isValidDate(string $value): bool

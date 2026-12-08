@@ -81,17 +81,30 @@ class CustomerController
         }
 
         $customer = $this->rowData($customerRows[0]);
-        $animals = $this->db->fetchAll(
+        $animalRows = $this->db->fetchAll(
             'SELECT id, name, species, breed, sex, birth_date, notes, created_at
              FROM animals WHERE customer_id = ? ORDER BY name ASC',
             [(int) $customer['id']]
         );
+        $animals = [];
+        foreach ($animalRows as $animalRow) {
+            $animal = $this->rowData($animalRow);
+            $animal['age_years'] = $this->ageYears(
+                $animal['birth_date'] !== null ? (string) $animal['birth_date'] : null
+            );
+            $animals[] = $animal;
+        }
         $appointmentRows = $this->db->fetchAll(
-            'SELECT a.id, a.animal_name, a.animal_species, a.requested_at,
+            'SELECT a.id,
+                    COALESCE(animal.name, a.animal_name) AS animal_name,
+                    COALESCE(animal.species, a.animal_species) AS animal_species,
+                    a.requested_at,
                     CASE WHEN ac.appointment_id IS NOT NULL THEN \'cancelled\' ELSE a.status END AS status,
                     ac.cancelled_at, a.decision_reason, a.request_details, p.name AS service_name
              FROM appointments a
              JOIN products p ON p.id = a.service_id
+             LEFT JOIN appointment_animals aa ON aa.appointment_id = a.id
+             LEFT JOIN animals animal ON animal.id = aa.animal_id
              LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id
              WHERE a.customer_id = ?
              ORDER BY a.requested_at DESC, a.id DESC',
@@ -248,5 +261,24 @@ class CustomerController
         }
 
         return $details;
+    }
+
+    private function ageYears(?string $birthDate): ?int
+    {
+        if ($birthDate === null || $birthDate === '') {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate);
+        $errors = \DateTimeImmutable::getLastErrors();
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $birthDate
+        ) {
+            return null;
+        }
+
+        return (int) $date->diff(new \DateTimeImmutable('today'))->y;
     }
 }

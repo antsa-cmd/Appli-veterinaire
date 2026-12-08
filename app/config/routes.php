@@ -15,6 +15,7 @@ use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use App\Controller\CustomerController;
 use App\Controller\AppointmentController;
+use App\Controller\AnimalController;
 use App\Middleware\AdminMiddleware;
 use flight\net\Router;
 
@@ -46,6 +47,7 @@ $router->group('', function (Router $router) use ($config) {
         });
         
         $router->group('/admin', function (Router $router) {
+            $router->get('/animals', [AnimalController::class, 'index']);
             $router->get('/customers', [CustomerController::class, 'index']);
             $router->get('/customers/@id:[0-9]+', [CustomerController::class, 'show']);
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);

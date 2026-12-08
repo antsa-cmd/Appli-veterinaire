@@ -76,23 +76,63 @@
 
                 <fieldset>
                     <legend>Ton animal</legend>
+                    {% if animals is not empty %}
+                        <div class="field">
+                            <label for="animal_id">Animal déjà enregistré <span class="muted">(facultatif)</span></label>
+                            <select id="animal_id" name="animal_id">
+                                <option value="" {% if values.animal_id|default('') == '' %}selected{% endif %}>
+                                    Ajouter un nouvel animal
+                                </option>
+                                {% for animal in animals %}
+                                    <option value="{{ animal.id }}"
+                                            {% if values.animal_id|default('') == animal.id %}selected{% endif %}>
+                                        {{ animal.name }} — {{ animal.species }}
+                                        {% if animal.age_years is not null %}({{ animal.age_years }} an{% if animal.age_years != 1 %}s{% endif %}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {% if errors.animal_id %}<p class="field-error">{{ errors.animal_id }}</p>{% endif %}
+                            <p class="form-hint">
+                                Choisis un animal existant ou laisse « Ajouter un nouvel animal » et complète les champs.
+                            </p>
+                        </div>
+                    {% endif %}
                     <div class="field-row">
                         <div class="field">
                             <label for="animal_name">Nom de l’animal</label>
-                            <input id="animal_name" name="animal_name" maxlength="100" required
+                            <input id="animal_name" name="animal_name" maxlength="100"
+                                   {% if not customer or animals is empty %}required{% endif %}
                                    value="{{ values.animal_name|default('') }}"
                                    aria-invalid="{{ errors.animal_name ? 'true' : 'false' }}">
                             {% if errors.animal_name %}<p class="field-error">{{ errors.animal_name }}</p>{% endif %}
                         </div>
                         <div class="field">
-                            <label for="animal_species">Espèce</label>
-                            <input id="animal_species" name="animal_species" maxlength="100"
-                                   placeholder="Chien, chat, lapin…" required
-                                   value="{{ values.animal_species|default('') }}"
+                            <label for="animal_age">Âge <span class="muted">(en années)</span></label>
+                            <input id="animal_age" name="animal_age" type="number" min="0" max="100" step="1"
+                                   {% if not customer or animals is empty %}required{% endif %}
+                                   value="{{ values.animal_age|default('') }}"
+                                   aria-invalid="{{ errors.animal_age ? 'true' : 'false' }}">
+                            {% if errors.animal_age %}<p class="field-error">{{ errors.animal_age }}</p>{% endif %}
+                        </div>
+                        <div class="field">
+                            <label for="animal_species">Type d’animal</label>
+                            <select id="animal_species" name="animal_species"
+                                    {% if not customer or animals is empty %}required{% endif %}
                                    aria-invalid="{{ errors.animal_species ? 'true' : 'false' }}">
+                                <option value="">Choisir un type</option>
+                                {% for species in animal_species_options %}
+                                    <option value="{{ species }}"
+                                            {% if values.animal_species|default('') == species %}selected{% endif %}>
+                                        {{ species }}
+                                    </option>
+                                {% endfor %}
+                            </select>
                             {% if errors.animal_species %}<p class="field-error">{{ errors.animal_species }}</p>{% endif %}
                         </div>
                     </div>
+                    <p class="form-hint">
+                        L’âge est demandé en années entières et sert à estimer la date de naissance enregistrée.
+                    </p>
                 </fieldset>
 
                 <fieldset>

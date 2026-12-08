@@ -73,7 +73,8 @@
                                     {% else %}Non renseigné{% endif %}
                                 </dd>
                             {% endif %}
-                            {% if animal.birth_date %}<dt>Date de naissance</dt><dd>{{ animal.birth_date|date('d/m/Y') }}</dd>{% endif %}
+                            <dt>Âge estimé</dt>
+                            <dd>{% if animal.age_years is not null %}{{ animal.age_years }} an{% if animal.age_years != 1 %}s{% endif %}{% else %}Non renseigné{% endif %}</dd>
                             {% if animal.notes %}<dt>Notes</dt><dd>{{ animal.notes }}</dd>{% endif %}
                         </dl>
                     </article>

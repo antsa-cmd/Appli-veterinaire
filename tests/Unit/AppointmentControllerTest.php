@@ -26,6 +26,7 @@ class AppointmentControllerTest extends TestCase
             'csrf_token' => 'valid-token',
             'service_id' => '4',
             'animal_name' => 'Milo',
+            'animal_age' => '4',
             'animal_species' => 'Chien',
             'requested_at' => (new DateTimeImmutable('+2 days'))->format('Y-m-d\\TH:i'),
             'phone' => '034 12 345 67',
@@ -48,6 +49,16 @@ class AppointmentControllerTest extends TestCase
             1,
             (int) $db->fetchField('SELECT COUNT(*) FROM appointments WHERE customer_id = ?', [$customerId])
         );
+        $animalId = (int) $db->fetchField('SELECT id FROM animals WHERE customer_id = ?', [$customerId]);
+        self::assertGreaterThan(0, $animalId);
+        self::assertSame(
+            (new DateTimeImmutable('today'))->modify('-4 years')->format('Y-m-d'),
+            (string) $db->fetchField('SELECT birth_date FROM animals WHERE id = ?', [$animalId])
+        );
+        self::assertSame(
+            $animalId,
+            (int) $db->fetchField('SELECT animal_id FROM appointment_animals WHERE appointment_id = ?', [1])
+        );
         self::assertSame(
             'Milo',
             (string) $db->fetchField('SELECT animal_name FROM appointments WHERE customer_id = ?', [$customerId])
@@ -61,6 +72,73 @@ class AppointmentControllerTest extends TestCase
             true
         );
         self::assertSame('Contrôle annuel', $details['fields']['reason']);
+    }
+
+    public function testBookingReusesAnAnimalAlreadyOwnedByTheCustomer(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [1, 2]);
+        $existingAnimalCount = (int) $db->fetchField('SELECT COUNT(*) FROM animals WHERE customer_id = ?', [1]);
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'service_id' => '4',
+            'animal_id' => '1',
+            'animal_name' => '',
+            'animal_age' => '',
+            'animal_species' => '',
+            'requested_at' => (new DateTimeImmutable('+2 days'))->format('Y-m-d\\TH:i'),
+            'reason' => 'Contrôle annuel',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->create();
+
+        self::assertSame(
+            $existingAnimalCount,
+            (int) $db->fetchField('SELECT COUNT(*) FROM animals WHERE customer_id = ?', [1])
+        );
+        self::assertSame(
+            'Milo',
+            (string) $db->fetchField('SELECT animal_name FROM appointments WHERE id = ?', [1])
+        );
+        self::assertSame(
+            1,
+            (int) $db->fetchField('SELECT animal_id FROM appointment_animals WHERE appointment_id = ?', [1])
+        );
+    }
+
+    public function testBookingRejectsAnAnimalOwnedByAnotherCustomer(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [1, 2]);
+        $db->runQuery(
+            'INSERT INTO animals (customer_id, name, species, birth_date) VALUES (?, ?, ?, ?)',
+            [2, 'Nala', 'Chat', '2020-01-01']
+        );
+        $foreignAnimalId = (int) $db->lastInsertId();
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'service_id' => '4',
+            'animal_id' => (string) $foreignAnimalId,
+            'animal_name' => '',
+            'animal_age' => '',
+            'animal_species' => '',
+            'requested_at' => (new DateTimeImmutable('+2 days'))->format('Y-m-d\\TH:i'),
+            'reason' => 'Contrôle annuel',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('appointments/new', $this->callback(static function (array $data): bool {
+                return isset($data['errors']['animal_id']);
+            }));
+        $app->expects($this->never())->method('redirect');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->create();
+
+        self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM appointments'));
+        self::assertSame(1, (int) $db->fetchField('SELECT COUNT(*) FROM animals WHERE name = ?', ['Nala']));
     }
 
     public function testBookingRejectsInvalidCsrfToken(): void

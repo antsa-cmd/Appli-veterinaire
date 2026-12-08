@@ -182,6 +182,9 @@ Only rely on commands that actually appear in `php runway --help` for your insta
 
 Signed-in users can choose a service from **Nos services** or **Prendre rendez-vous**.
 The form asks for animal details, a desired date/time, and service-specific information.
+For a new animal, it asks for a name, age in years, and species; the animal is saved
+under the customer's record and associated with the appointment. Existing clients can
+reuse an animal already on their account or add another one.
 If the account is not linked to a client record yet, the first booking collects contact
 details and creates that link. Admins can manually link an existing client to an active
 user account from **Clients**. Requests are reviewed at `/admin/appointments`; decisions
@@ -189,6 +192,8 @@ appear in the account's **Notifications** page. Clients can cancel their own
 requests while they are still pending; accepted or rejected requests cannot be cancelled.
 Admins can open **Voir le dossier** from `/admin/customers` to review the customer's
 contact information, linked account, animals, appointments, and order history.
+The admin-only `/admin/animals` page lists animals together with their owner and links
+back to that customer's dossier.
 
 ---
 

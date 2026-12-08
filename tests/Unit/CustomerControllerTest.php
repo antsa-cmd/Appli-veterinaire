@@ -40,20 +40,38 @@ class CustomerControllerTest extends TestCase
         );
         $appointmentId = (int) $db->lastInsertId();
         $db->runQuery(
+            'INSERT INTO appointment_animals (appointment_id, animal_id) VALUES (?, ?)',
+            [$appointmentId, 1]
+        );
+        $db->runQuery(
             'INSERT INTO appointment_cancellations (appointment_id, user_id) VALUES (?, ?)',
             [$appointmentId, 2]
+        );
+        $birthDate = (new \DateTimeImmutable('today'))->modify('-3 years')->format('Y-m-d');
+        $db->runQuery(
+            'INSERT INTO animals (customer_id, name, species, birth_date) VALUES (?, ?, ?, ?)',
+            [1, 'Nala', 'Chat', $birthDate]
         );
 
         $app = $this->createApp([]);
         $app->expects($this->once())
             ->method('render')
             ->with('admin/customers/show', $this->callback(static function (array $data): bool {
+                $hasAnimalAge = false;
+                foreach ($data['animals'] as $animal) {
+                    if ($animal['name'] === 'Nala' && $animal['age_years'] === 3) {
+                        $hasAnimalAge = true;
+                    }
+                }
+
                 return $data['customer']['full_name'] === 'Razanajatovo Hery'
                     && $data['customer']['phone'] === '034 12 345 67'
                     && $data['customer']['account_email'] === 'employe@vetcare.test'
-                    && count($data['animals']) === 2
+                    && count($data['animals']) === 3
+                    && $hasAnimalAge
                     && count($data['appointments']) === 1
                     && $data['appointments'][0]['status'] === 'cancelled'
+                    && $data['appointments'][0]['animal_name'] === 'Milo'
                     && $data['appointments'][0]['details'][0]['value'] === 'Contrôle annuel'
                     && count($data['orders']) === 1;
             }));
