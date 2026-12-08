@@ -8,6 +8,7 @@ use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use flight\util\Collection;
 
 class CustomerController
 {
@@ -56,6 +57,63 @@ class CustomerController
             'unlinked_users' => $unlinkedUsers,
             'csrf_token' => $this->csrfToken(),
             'success' => $flash,
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $customerRows = $this->db->fetchAll(
+            'SELECT c.id, c.full_name, c.phone, c.email, c.address, c.notes,
+                    c.created_at, c.updated_at, u.full_name AS account_name,
+                    u.email AS account_email, u.is_active AS account_is_active
+             FROM customers c
+             LEFT JOIN customer_accounts ca ON ca.customer_id = c.id
+             LEFT JOIN users u ON u.id = ca.user_id
+             WHERE c.id = ?',
+            [(int) $id]
+        );
+        if ($customerRows === []) {
+            $this->app->halt(404, 'Client introuvable.');
+            return;
+        }
+
+        $customer = $this->rowData($customerRows[0]);
+        $animals = $this->db->fetchAll(
+            'SELECT id, name, species, breed, sex, birth_date, notes, created_at
+             FROM animals WHERE customer_id = ? ORDER BY name ASC',
+            [(int) $customer['id']]
+        );
+        $appointmentRows = $this->db->fetchAll(
+            'SELECT a.id, a.animal_name, a.animal_species, a.requested_at,
+                    CASE WHEN ac.appointment_id IS NOT NULL THEN \'cancelled\' ELSE a.status END AS status,
+                    ac.cancelled_at, a.decision_reason, a.request_details, p.name AS service_name
+             FROM appointments a
+             JOIN products p ON p.id = a.service_id
+             LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id
+             WHERE a.customer_id = ?
+             ORDER BY a.requested_at DESC, a.id DESC',
+            [(int) $customer['id']]
+        );
+        $appointments = [];
+        foreach ($appointmentRows as $appointmentRow) {
+            $appointment = $this->rowData($appointmentRow);
+            $appointment['details'] = $this->appointmentDetails((string) $appointment['request_details']);
+            $appointments[] = $appointment;
+        }
+        $orders = $this->db->fetchAll(
+            'SELECT id, order_number, order_date, status, payment_status, total_amount
+             FROM orders WHERE customer_id = ? ORDER BY order_date DESC, id DESC',
+            [(int) $customer['id']]
+        );
+
+        $this->app->render('admin/customers/show', [
+            'customer' => $customer,
+            'animals' => $animals,
+            'appointments' => $appointments,
+            'orders' => $orders,
         ]);
     }
 
@@ -143,5 +201,52 @@ class CustomerController
     private function setFlash(string $message): void
     {
         $this->session->set('admin.customers.flash', $message);
+    }
+
+    /**
+     * @param Collection|array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    private function rowData($row): array
+    {
+        return $row instanceof Collection ? $row->getData() : $row;
+    }
+
+    /**
+     * @return array<int,array{label:string,value:string}>
+     */
+    private function appointmentDetails(string $json): array
+    {
+        $decoded = json_decode($json, true);
+        $values = is_array($decoded) && isset($decoded['fields']) && is_array($decoded['fields'])
+            ? $decoded['fields']
+            : [];
+        $labels = [
+            'reason' => 'Motif de consultation',
+            'symptoms' => 'Symptômes observés',
+            'since_when' => 'Depuis quand',
+            'vaccine_requested' => 'Vaccin souhaité',
+            'last_vaccination_date' => 'Dernière vaccination',
+            'coat_size' => 'Taille et type de pelage',
+            'special_needs' => 'Besoins particuliers',
+            'current_diet' => 'Alimentation actuelle',
+            'nutrition_concern' => 'Préoccupation nutritionnelle',
+        ];
+
+        $details = [];
+        foreach ($values as $key => $value) {
+            if (is_scalar($value) && trim((string) $value) !== '') {
+                $details[] = [
+                    'label' => $labels[$key] ?? ucfirst(str_replace('_', ' ', (string) $key)),
+                    'value' => (string) $value,
+                ];
+            }
+        }
+        if (is_array($decoded) && isset($decoded['message']) && is_string($decoded['message'])
+            && trim($decoded['message']) !== '') {
+            $details[] = ['label' => 'Message complémentaire', 'value' => $decoded['message']];
+        }
+
+        return $details;
     }
 }

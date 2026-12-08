@@ -47,6 +47,7 @@ $router->group('', function (Router $router) use ($config) {
         
         $router->group('/admin', function (Router $router) {
             $router->get('/customers', [CustomerController::class, 'index']);
+            $router->get('/customers/@id:[0-9]+', [CustomerController::class, 'show']);
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
             $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
             $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);

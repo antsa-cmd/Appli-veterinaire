@@ -27,6 +27,7 @@
                             <th>E-mail</th>
                             <th>Adresse</th>
                             <th>Compte associé</th>
+                            <th>Dossier</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -56,6 +57,12 @@
                                     {% else %}
                                         <span class="muted">Aucun compte disponible</span>
                                     {% endif %}
+                                </td>
+                                <td>
+                                    <a class="secondary-button"
+                                       href="{{ base_url }}admin/customers/{{ customer.id }}">
+                                        Voir le dossier
+                                    </a>
                                 </td>
                             </tr>
                         {% endfor %}

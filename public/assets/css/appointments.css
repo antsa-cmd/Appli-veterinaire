@@ -221,6 +221,109 @@
     font-size: 13px;
 }
 
+.customer-detail-page > .card > h1 {
+    margin-bottom: 28px;
+}
+
+.customer-table-wrap {
+    overflow-x: auto;
+}
+
+.customer-table {
+    min-width: 840px;
+}
+
+.customer-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 18px;
+}
+
+.customer-detail-grid > div {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--white);
+}
+
+.customer-detail-grid span,
+.customer-detail-grid small {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.customer-detail-grid strong {
+    overflow-wrap: anywhere;
+}
+
+.customer-notes {
+    margin-top: 24px;
+    padding: 0 16px;
+    border-left: 3px solid var(--green);
+}
+
+.customer-notes h2 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.customer-section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.customer-section-heading h2 {
+    margin-bottom: 18px;
+}
+
+.customer-record-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
+}
+
+.customer-record {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+}
+
+.customer-record h3,
+.appointment-item h3 {
+    margin: 0 0 8px;
+    color: var(--green);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.35rem;
+    font-weight: 400;
+}
+
+.customer-record p {
+    margin: 0 0 12px;
+}
+
+.customer-record dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 12px;
+    margin: 0;
+}
+
+.customer-record dt {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.customer-record dd {
+    margin: 0;
+}
+
 .sr-only {
     position: absolute;
     overflow: hidden;
@@ -276,6 +379,12 @@
     .notification-item {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .customer-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0;
     }
 }
 

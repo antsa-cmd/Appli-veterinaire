@@ -1,0 +1,172 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Dossier de {{ customer.full_name }} — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content customer-detail-page">
+    <section class="card">
+        <p><a href="{{ base_url }}admin/customers">← Retour à la liste des clients</a></p>
+        <p class="eyebrow">DOSSIER CLIENT</p>
+        <h1>{{ customer.full_name }}</h1>
+
+        <div class="customer-detail-grid">
+            <div>
+                <span>Téléphone</span>
+                <strong>{{ customer.phone|default('Non renseigné') }}</strong>
+            </div>
+            <div>
+                <span>E-mail de contact</span>
+                <strong>{{ customer.email|default('Non renseigné') }}</strong>
+            </div>
+            <div>
+                <span>Adresse</span>
+                <strong>{{ customer.address|default('Non renseignée') }}</strong>
+            </div>
+            <div>
+                <span>Compte associé</span>
+                {% if customer.account_email %}
+                    <strong>{{ customer.account_name }} · {{ customer.account_email }}</strong>
+                    <small>{% if customer.account_is_active %}Compte actif{% else %}Compte désactivé{% endif %}</small>
+                {% else %}
+                    <strong>Aucun compte associé</strong>
+                {% endif %}
+            </div>
+            <div>
+                <span>Client depuis</span>
+                <strong>{{ customer.created_at|date('d/m/Y') }}</strong>
+            </div>
+        </div>
+
+        {% if customer.notes %}
+            <div class="customer-notes">
+                <h2>Notes du dossier</h2>
+                <p>{{ customer.notes }}</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="customer-section-heading">
+            <h2>Animaux</h2>
+            <span class="muted">{{ animals|length }} animal{% if animals|length != 1 %}aux{% endif %}</span>
+        </div>
+        {% if animals is empty %}
+            <p class="muted">Aucun animal n’est enregistré pour ce client.</p>
+        {% else %}
+            <div class="customer-record-grid">
+                {% for animal in animals %}
+                    <article class="customer-record">
+                        <h3>{{ animal.name }}</h3>
+                        <p>{{ animal.species }}{% if animal.breed %} · {{ animal.breed }}{% endif %}</p>
+                        <dl>
+                            {% if animal.sex %}
+                                <dt>Sexe</dt>
+                                <dd>
+                                    {% if animal.sex == 'male' %}Mâle
+                                    {% elseif animal.sex == 'female' %}Femelle
+                                    {% else %}Non renseigné{% endif %}
+                                </dd>
+                            {% endif %}
+                            {% if animal.birth_date %}<dt>Date de naissance</dt><dd>{{ animal.birth_date|date('d/m/Y') }}</dd>{% endif %}
+                            {% if animal.notes %}<dt>Notes</dt><dd>{{ animal.notes }}</dd>{% endif %}
+                        </dl>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="customer-section-heading">
+            <h2>Rendez-vous</h2>
+            <span class="muted">{{ appointments|length }} demande{% if appointments|length != 1 %}s{% endif %}</span>
+        </div>
+        {% if appointments is empty %}
+            <p class="muted">Aucun rendez-vous n’est enregistré pour ce client.</p>
+        {% else %}
+            <div class="appointment-list">
+                {% for appointment in appointments %}
+                    <article class="appointment-item">
+                        <div class="appointment-item__heading">
+                            <div>
+                                <p class="eyebrow">{{ appointment.service_name }}</p>
+                                <h3>{{ appointment.animal_name }} <span class="muted">({{ appointment.animal_species }})</span></h3>
+                            </div>
+                            <span class="appointment-status appointment-status--{{ appointment.status }}">
+                                {% if appointment.status == 'pending' %}En attente
+                                {% elseif appointment.status == 'accepted' %}Accepté
+                                {% elseif appointment.status == 'cancelled' %}Annulé
+                                {% else %}Refusé{% endif %}
+                            </span>
+                        </div>
+                        <p><strong>Date souhaitée :</strong> {{ appointment.requested_at|date('d/m/Y à H:i') }}</p>
+                        {% if appointment.cancelled_at %}
+                            <p class="muted">Annulé le {{ appointment.cancelled_at|date('d/m/Y à H:i') }}.</p>
+                        {% endif %}
+                        {% if appointment.details %}
+                            <dl class="appointment-details">
+                                {% for detail in appointment.details %}
+                                    <dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd>
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+                        {% if appointment.decision_reason %}
+                            <p class="appointment-reason"><strong>Motif du refus :</strong> {{ appointment.decision_reason }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="customer-section-heading">
+            <h2>Commandes</h2>
+            <span class="muted">{{ orders|length }} commande{% if orders|length != 1 %}s{% endif %}</span>
+        </div>
+        {% if orders is empty %}
+            <p class="muted">Aucune commande n’est enregistrée pour ce client.</p>
+        {% else %}
+            <div class="customer-table-wrap">
+                <table class="customer-table">
+                    <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Date</th>
+                            <th>État</th>
+                            <th>Paiement</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <td>{{ order.order_number }}</td>
+                                <td>{{ order.order_date|date('d/m/Y') }}</td>
+                                <td>
+                                    {% if order.status == 'pending' %}En attente
+                                    {% elseif order.status == 'confirmed' %}Confirmée
+                                    {% elseif order.status == 'completed' %}Terminée
+                                    {% else %}Annulée{% endif %}
+                                </td>
+                                <td>
+                                    {% if order.payment_status == 'paid' %}Payé
+                                    {% elseif order.payment_status == 'partial' %}Partiel
+                                    {% else %}Non payé{% endif %}
+                                </td>
+                                <td>{{ order.total_amount|number_format(0, ',', ' ') }} Ar</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

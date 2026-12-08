@@ -187,6 +187,8 @@ details and creates that link. Admins can manually link an existing client to an
 user account from **Clients**. Requests are reviewed at `/admin/appointments`; decisions
 appear in the account's **Notifications** page. Clients can cancel their own
 requests while they are still pending; accepted or rejected requests cannot be cancelled.
+Admins can open **Voir le dossier** from `/admin/customers` to review the customer's
+contact information, linked account, animals, appointments, and order history.
 
 ---
 

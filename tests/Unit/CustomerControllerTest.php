@@ -17,6 +17,71 @@ use PHPUnit\Framework\TestCase;
 
 class CustomerControllerTest extends TestCase
 {
+    public function testCustomerDetailIncludesPersonalDataAnimalsAppointmentsAndOrders(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        SqliteDatabaseInitializer::initialize($db, dirname(__DIR__, 2), true);
+        $db->runQuery(
+            'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
+            [1, 2]
+        );
+        $db->runQuery(
+            'INSERT INTO appointments
+                (customer_id, service_id, animal_name, animal_species, requested_at, request_details)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [
+                1,
+                4,
+                'Milo',
+                'Chien',
+                '2027-01-01 10:00:00',
+                '{"fields":{"reason":"Contrôle annuel"},"message":"Appeler avant"}',
+            ]
+        );
+        $appointmentId = (int) $db->lastInsertId();
+        $db->runQuery(
+            'INSERT INTO appointment_cancellations (appointment_id, user_id) VALUES (?, ?)',
+            [$appointmentId, 2]
+        );
+
+        $app = $this->createApp([]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('admin/customers/show', $this->callback(static function (array $data): bool {
+                return $data['customer']['full_name'] === 'Razanajatovo Hery'
+                    && $data['customer']['phone'] === '034 12 345 67'
+                    && $data['customer']['account_email'] === 'employe@vetcare.test'
+                    && count($data['animals']) === 2
+                    && count($data['appointments']) === 1
+                    && $data['appointments'][0]['status'] === 'cancelled'
+                    && $data['appointments'][0]['details'][0]['value'] === 'Contrôle annuel'
+                    && count($data['orders']) === 1;
+            }));
+
+        (new CustomerController(
+            $app,
+            $db,
+            new Session(['test_mode' => true]),
+            new Config(['app' => ['base_url' => '/']])
+        ))->show(1);
+    }
+
+    public function testCustomerDetailReturns404ForUnknownCustomer(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        SqliteDatabaseInitializer::initialize($db, dirname(__DIR__, 2), true);
+        $app = $this->createApp([]);
+        $app->expects($this->once())->method('halt')->with(404, 'Client introuvable.');
+        $app->expects($this->never())->method('render');
+
+        (new CustomerController(
+            $app,
+            $db,
+            new Session(['test_mode' => true]),
+            new Config(['app' => ['base_url' => '/']])
+        ))->show(999);
+    }
+
     public function testAdminCanLinkAnExistingCustomerToAnActiveUserAccount(): void
     {
         $db = new SimplePdo('sqlite::memory:');
