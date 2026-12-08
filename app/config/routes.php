@@ -33,6 +33,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/appointments/new', [AppointmentController::class, 'newForm']);
         $router->post('/appointments', [AppointmentController::class, 'create']);
         $router->get('/appointments', [AppointmentController::class, 'index']);
+        $router->post('/appointments/@id:[0-9]+/cancel', [AppointmentController::class, 'cancel']);
         $router->get('/notifications', [AppointmentController::class, 'notifications']);
         $router->post('/notifications/@id:[0-9]+/read', [AppointmentController::class, 'markNotificationRead']);
 

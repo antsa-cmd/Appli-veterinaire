@@ -171,6 +171,101 @@ class AppointmentControllerTest extends TestCase
         self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM notifications'));
     }
 
+    public function testClientCanCancelOwnPendingAppointment(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [1, 2]);
+        $appointmentId = $this->insertAppointment($db, 1, 'pending');
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->cancel($appointmentId);
+
+        self::assertSame(
+            2,
+            (int) $db->fetchField(
+                'SELECT user_id FROM appointment_cancellations WHERE appointment_id = ?',
+                [$appointmentId]
+            )
+        );
+    }
+
+    public function testClientCannotCancelAnotherClientsAppointment(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [2, 2]);
+        $appointmentId = $this->insertAppointment($db, 1, 'pending');
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->cancel($appointmentId);
+
+        self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM appointment_cancellations'));
+    }
+
+    public function testClientCannotCancelAnAcceptedAppointment(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [1, 2]);
+        $appointmentId = $this->insertAppointment($db, 1, 'accepted');
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->cancel($appointmentId);
+
+        self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM appointment_cancellations'));
+    }
+
+    public function testAdminCannotDecideAClientCancelledAppointment(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [1, 2]);
+        $appointmentId = $this->insertAppointment($db, 1, 'pending');
+        $db->runQuery(
+            'INSERT INTO appointment_cancellations (appointment_id, user_id) VALUES (?, ?)',
+            [$appointmentId, 2]
+        );
+        $session = $this->userSession(1, 'admin');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'status' => 'accepted',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/admin/appointments');
+
+        (new AppointmentController($app, $db, $session, $this->config()))->decide($appointmentId);
+
+        self::assertSame(
+            'pending',
+            (string) $db->fetchField('SELECT status FROM appointments WHERE id = ?', [$appointmentId])
+        );
+        self::assertSame(0, (int) $db->fetchField('SELECT COUNT(*) FROM notifications'));
+    }
+
+    public function testAppointmentListDisplaysCancelledState(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery('INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)', [1, 2]);
+        $appointmentId = $this->insertAppointment($db, 1, 'pending');
+        $db->runQuery(
+            'INSERT INTO appointment_cancellations (appointment_id, user_id) VALUES (?, ?)',
+            [$appointmentId, 2]
+        );
+        $session = $this->userSession(2, 'user');
+        $app = $this->createApp([]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('appointments/index', $this->callback(static function (array $data): bool {
+                return count($data['appointments']) === 1
+                    && $data['appointments'][0]['status'] === 'cancelled'
+                    && $data['appointments'][0]['cancelled_at'] !== '';
+            }));
+
+        (new AppointmentController($app, $db, $session, $this->config()))->index();
+    }
+
     /**
      * @param array<string,string> $requestData
      * @param array<string,string> $queryData
@@ -196,6 +291,26 @@ class AppointmentControllerTest extends TestCase
         SqliteDatabaseInitializer::initialize($db, dirname(__DIR__, 2), true);
 
         return $db;
+    }
+
+    private function insertAppointment(SimplePdo $db, int $customerId, string $status): int
+    {
+        $db->runQuery(
+            'INSERT INTO appointments
+                (customer_id, service_id, animal_name, animal_species, requested_at, request_details, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+                $customerId,
+                4,
+                'Milo',
+                'Chien',
+                (new DateTimeImmutable('+2 days'))->format('Y-m-d H:i:s'),
+                '{"fields":{"reason":"Contrôle"},"message":""}',
+                $status,
+            ]
+        );
+
+        return (int) $db->lastInsertId();
     }
 
     private function userSession(int $userId, string $role): Session

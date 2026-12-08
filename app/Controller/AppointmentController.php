@@ -191,8 +191,7 @@ class AppointmentController
             );
         });
 
-        $this->session->set(
-            'appointments.flash',
+        $this->setAppointmentFlash(
             'Ta demande de rendez-vous a été envoyée. Tu peux suivre son état depuis cette page.'
         );
         $this->app->redirect($this->config->baseUrl() . 'appointments');
@@ -214,11 +213,65 @@ class AppointmentController
             );
 
         $flash = (string) $this->session->get('appointments.flash', '');
+        $flashIsError = (bool) $this->session->get('appointments.flash_error', false);
         $this->session->delete('appointments.flash');
+        $this->session->delete('appointments.flash_error');
         $this->app->render('appointments/index', [
             'appointments' => $appointments,
             'success' => $flash,
+            'flash_error' => $flashIsError,
+            'csrf_token' => $this->csrfToken(),
         ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function cancel($id): void
+    {
+        $user = $this->authenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        if (!$this->isValidCsrfToken($this->input($data, 'csrf_token'))) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Recharge la page et réessaie.');
+            return;
+        }
+
+        $customerId = $this->linkedCustomerId((int) $user['id']);
+        if ($customerId === null) {
+            $this->setAppointmentFlash('Aucun dossier client n’est associé à ce compte.');
+            $this->app->redirect($this->config->baseUrl() . 'appointments');
+            return;
+        }
+
+        $cancelled = $this->db->transaction(function (SimplePdo $db) use ($id, $user, $customerId): bool {
+            $statement = $db->runQuery(
+                'INSERT INTO appointment_cancellations (appointment_id, user_id)
+                 SELECT a.id, ?
+                 FROM appointments a
+                 WHERE a.id = ?
+                   AND a.customer_id = ?
+                   AND a.status = \'pending\'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM appointment_cancellations ac
+                       WHERE ac.appointment_id = a.id
+                   )',
+                [$user['id'], (int) $id, $customerId]
+            );
+
+            return $statement->rowCount() === 1;
+        });
+
+        $this->setAppointmentFlash(
+            $cancelled
+                ? 'La demande de rendez-vous a été annulée.'
+                : 'Seules tes demandes encore en attente peuvent être annulées.',
+            !$cancelled
+        );
+        $this->app->redirect($this->config->baseUrl() . 'appointments');
     }
 
     public function notifications(): void
@@ -311,9 +364,11 @@ class AppointmentController
         }
 
         $appointmentRows = $this->db->fetchAll(
-            'SELECT a.id, a.customer_id, a.status, a.requested_at, p.name AS service_name
+            'SELECT a.id, a.customer_id, a.status, a.requested_at, p.name AS service_name,
+                    ac.appointment_id AS cancellation_id
              FROM appointments a
              JOIN products p ON p.id = a.service_id
+             LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id
              WHERE a.id = ?',
             [$appointmentId]
         );
@@ -322,7 +377,7 @@ class AppointmentController
             return;
         }
         $appointment = $this->rowData($appointmentRows[0]);
-        if ((string) $appointment['status'] !== 'pending') {
+        if ((string) $appointment['status'] !== 'pending' || $appointment['cancellation_id'] !== null) {
             $this->setAdminFlash('Cette demande a déjà été traitée.');
             $this->app->redirect($this->config->baseUrl() . 'admin/appointments');
             return;
@@ -352,7 +407,12 @@ class AppointmentController
             $statement = $db->runQuery(
                 'UPDATE appointments
                  SET status = ?, decision_reason = ?, updated_at = datetime(\'now\')
-                 WHERE id = ? AND status = \'pending\'',
+                 WHERE id = ?
+                   AND status = \'pending\'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM appointment_cancellations ac
+                       WHERE ac.appointment_id = appointments.id
+                   )',
                 [$status, $status === 'rejected' ? $reason : null, $appointmentId]
             );
             if ($statement->rowCount() !== 1) {
@@ -480,15 +540,21 @@ class AppointmentController
     private function appointmentRows(string $where, array $params, bool $pendingFirst = false): array
     {
         $order = $pendingFirst
-            ? ' ORDER BY CASE a.status WHEN \'pending\' THEN 0 ELSE 1 END, a.requested_at ASC, a.id ASC'
+            ? ' ORDER BY CASE
+                    WHEN ac.appointment_id IS NULL AND a.status = \'pending\' THEN 0
+                    WHEN ac.appointment_id IS NOT NULL THEN 2
+                    ELSE 1
+                END, a.requested_at ASC, a.id ASC'
             : ' ORDER BY a.requested_at DESC, a.id DESC';
         $rows = $this->db->fetchAll(
             'SELECT a.id, a.animal_name, a.animal_species, a.requested_at, a.request_details,
-                    a.status, a.decision_reason, a.created_at, c.full_name AS customer_name,
+                    CASE WHEN ac.appointment_id IS NOT NULL THEN \'cancelled\' ELSE a.status END AS status,
+                    ac.cancelled_at, a.decision_reason, a.created_at, c.full_name AS customer_name,
                     c.phone AS customer_phone, c.email AS customer_email, p.name AS service_name
              FROM appointments a
              JOIN customers c ON c.id = a.customer_id
              JOIN products p ON p.id = a.service_id '
+                . 'LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id '
                 . $where
                 . $order,
             $params
@@ -526,6 +592,7 @@ class AppointmentController
                 'animal_species' => (string) $row['animal_species'],
                 'requested_at' => (string) $row['requested_at'],
                 'status' => (string) $row['status'],
+                'cancelled_at' => $row['cancelled_at'] !== null ? (string) $row['cancelled_at'] : '',
                 'decision_reason' => $row['decision_reason'] !== null ? (string) $row['decision_reason'] : '',
                 'created_at' => (string) $row['created_at'],
                 'customer_name' => (string) $row['customer_name'],
@@ -644,5 +711,11 @@ class AppointmentController
     private function setAdminFlash(string $message): void
     {
         $this->session->set('admin.appointments.flash', $message);
+    }
+
+    private function setAppointmentFlash(string $message, bool $isError = false): void
+    {
+        $this->session->set('appointments.flash', $message);
+        $this->session->set('appointments.flash_error', $isError);
     }
 }

@@ -1,32 +1,48 @@
-const logoutDialog = document.querySelector('#logout-confirm-dialog');
+const bindConfirmationDialog = (dialogSelector, formSelector, confirmationFlag) => {
+    const dialog = document.querySelector(dialogSelector);
 
-if (logoutDialog instanceof HTMLDialogElement) {
-    let logoutForm = null;
+    if (!(dialog instanceof HTMLDialogElement)) {
+        return;
+    }
 
-    document.querySelectorAll('form[data-confirm-logout]').forEach((form) => {
+    let pendingForm = null;
+
+    document.querySelectorAll(formSelector).forEach((form) => {
         form.addEventListener('submit', (event) => {
-            if (form.dataset.logoutConfirmed === 'true') {
-                delete form.dataset.logoutConfirmed;
+            if (form.dataset[confirmationFlag] === 'true') {
+                delete form.dataset[confirmationFlag];
                 return;
             }
 
             event.preventDefault();
-            logoutForm = form;
+            pendingForm = form;
 
-            if (!logoutDialog.open) {
-                logoutDialog.showModal();
+            if (!dialog.open) {
+                dialog.showModal();
             }
         });
     });
 
-    logoutDialog.addEventListener('close', () => {
-        if (logoutDialog.returnValue !== 'confirm' || logoutForm === null) {
-            logoutForm = null;
+    dialog.addEventListener('close', () => {
+        const form = pendingForm;
+        pendingForm = null;
+
+        if (dialog.returnValue !== 'confirm' || form === null) {
             return;
         }
 
-        logoutForm.dataset.logoutConfirmed = 'true';
-        logoutForm.requestSubmit();
-        logoutForm = null;
+        form.dataset[confirmationFlag] = 'true';
+        form.requestSubmit();
     });
-}
+};
+
+bindConfirmationDialog(
+    '#logout-confirm-dialog',
+    'form[data-confirm-logout]',
+    'logoutConfirmed'
+);
+bindConfirmationDialog(
+    '#appointment-cancel-confirm-dialog',
+    'form[data-confirm-appointment-cancel]',
+    'appointmentCancelConfirmed'
+);

@@ -147,6 +147,24 @@
     background: #f8eae8;
 }
 
+.cancel-appointment-form {
+    margin: 14px 0;
+}
+
+.appointment-cancel-dialog .logout-dialog__icon {
+    color: var(--danger);
+    background: #f8e3e1;
+}
+
+.appointment-cancel-dialog .logout-dialog__confirm {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+
+.appointment-cancel-dialog .logout-dialog__confirm:hover {
+    background: #842e2a;
+}
+
 .appointment-decisions {
     display: grid;
     grid-template-columns: 1fr 1fr;

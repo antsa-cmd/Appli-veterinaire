@@ -185,7 +185,8 @@ The form asks for animal details, a desired date/time, and service-specific info
 If the account is not linked to a client record yet, the first booking collects contact
 details and creates that link. Admins can manually link an existing client to an active
 user account from **Clients**. Requests are reviewed at `/admin/appointments`; decisions
-appear in the account's **Notifications** page.
+appear in the account's **Notifications** page. Clients can cancel their own
+requests while they are still pending; accepted or rejected requests cannot be cancelled.
 
 ---
 

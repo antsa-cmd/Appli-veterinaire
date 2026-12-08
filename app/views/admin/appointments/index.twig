@@ -28,6 +28,7 @@
                             <span class="appointment-status appointment-status--{{ appointment.status }}">
                                 {% if appointment.status == 'pending' %}En attente
                                 {% elseif appointment.status == 'accepted' %}Accepté
+                                {% elseif appointment.status == 'cancelled' %}Annulé par le client
                                 {% else %}Refusé{% endif %}
                             </span>
                         </div>
@@ -35,6 +36,9 @@
                            {{ appointment.customer_phone|default('Téléphone non renseigné') }} ·
                            {{ appointment.customer_email|default('E-mail non renseigné') }}</p>
                         <p><strong>Date souhaitée :</strong> {{ appointment.requested_at|date('d/m/Y à H:i') }}</p>
+                        {% if appointment.status == 'cancelled' and appointment.cancelled_at %}
+                            <p class="muted">Demande annulée le {{ appointment.cancelled_at|date('d/m/Y à H:i') }}.</p>
+                        {% endif %}
                         {% if appointment.details %}
                             <dl class="appointment-details">
                                 {% for detail in appointment.details %}

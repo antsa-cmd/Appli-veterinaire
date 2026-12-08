@@ -104,6 +104,16 @@ CREATE TABLE IF NOT EXISTS appointments (
         ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS appointment_cancellations (
+    appointment_id INTEGER PRIMARY KEY,
+    user_id INTEGER,
+    cancelled_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (appointment_id) REFERENCES appointments(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -166,6 +176,8 @@ CREATE INDEX IF NOT EXISTS idx_appointments_service
     ON appointments(service_id);
 CREATE INDEX IF NOT EXISTS idx_appointments_status
     ON appointments(status);
+CREATE INDEX IF NOT EXISTS idx_appointment_cancellations_user
+    ON appointment_cancellations(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(order_date);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);

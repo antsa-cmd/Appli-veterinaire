@@ -13,7 +13,10 @@
     <section class="card">
         <p class="eyebrow">ESPACE CLIENT</p>
         <h1>Mes rendez-vous</h1>
-        {% if success %}<div class="notice notice-success" role="status">{{ success }}</div>{% endif %}
+        {% if success %}
+            <div class="notice {{ flash_error ? 'notice-error' : 'notice-success' }}"
+                 role="{{ flash_error ? 'alert' : 'status' }}">{{ success }}</div>
+        {% endif %}
         {% if appointments is empty %}
             <p>Tu n’as pas encore de demande de rendez-vous.</p>
             <a class="primary-button" href="{{ base_url }}appointments/new">Prendre rendez-vous <span aria-hidden="true">→</span></a>
@@ -29,10 +32,20 @@
                             <span class="appointment-status appointment-status--{{ appointment.status }}">
                                 {% if appointment.status == 'pending' %}En attente
                                 {% elseif appointment.status == 'accepted' %}Accepté
+                                {% elseif appointment.status == 'cancelled' %}Annulé
                                 {% else %}Refusé{% endif %}
                             </span>
                         </div>
                         <p><strong>Date souhaitée :</strong> {{ appointment.requested_at|date('d/m/Y à H:i') }}</p>
+                        {% if appointment.status == 'pending' %}
+                            <form method="post" action="{{ base_url }}appointments/{{ appointment.id }}/cancel"
+                                  class="cancel-appointment-form" data-confirm-appointment-cancel>
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button class="danger-button" type="submit">Annuler cette demande</button>
+                            </form>
+                        {% elseif appointment.status == 'cancelled' and appointment.cancelled_at %}
+                            <p class="muted">Annulée le {{ appointment.cancelled_at|date('d/m/Y à H:i') }}.</p>
+                        {% endif %}
                         {% if appointment.details %}
                             <dl class="appointment-details">
                                 {% for detail in appointment.details %}
@@ -50,4 +63,24 @@
         {% endif %}
     </section>
 </div>
+<dialog class="logout-dialog appointment-cancel-dialog" id="appointment-cancel-confirm-dialog"
+        aria-labelledby="appointment-cancel-dialog-title"
+        aria-describedby="appointment-cancel-dialog-message">
+    <div class="logout-dialog__icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="1.7">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 9v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/>
+        </svg>
+    </div>
+    <h2 id="appointment-cancel-dialog-title">Annuler ce rendez-vous ?</h2>
+    <p id="appointment-cancel-dialog-message">
+        Cette demande sera annulée et la clinique ne pourra plus la traiter.
+        Es-tu sûr de vouloir annuler ?
+    </p>
+    <form class="logout-dialog__actions" method="dialog">
+        <button class="logout-dialog__cancel" value="cancel">Garder ma demande</button>
+        <button class="logout-dialog__confirm" value="confirm">Confirmer l’annulation</button>
+    </form>
+</dialog>
 {% endblock %}
