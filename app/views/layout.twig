@@ -83,6 +83,9 @@
         <nav aria-label="Navigation principale">
             <a href="{{ base_url }}#informations">Accueil</a>
             <a href="{{ base_url }}services">Nos services</a>
+            {% if auth_user and auth_user.role == 'admin' %}
+                    <a href="{{ base_url }}admin/customers">Clients</a>
+                {% endif %}
             {% if auth_user %}
                 <form class="account-form" method="post" action="{{ base_url }}logout"
                       data-confirm-logout>

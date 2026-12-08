@@ -13,6 +13,8 @@ use App\Controller\AuthController;
 use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
+use App\Controller\CustomerController;
+use App\Middleware\AdminMiddleware;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
@@ -35,5 +37,9 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
+        
+        $router->group('/admin', function (Router $router) {
+            $router->get('/customers', [CustomerController::class, 'index']);
+        }, [AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);

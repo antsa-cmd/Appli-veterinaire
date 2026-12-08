@@ -1,0 +1,44 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Liste des clients — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <h1>Liste des clients</h1>
+        <p>Consultez les coordonnées des clients de la clinique.</p>
+
+        {% if customers is empty %}
+            <p class="muted">Aucun client n’est enregistré.</p>
+        {% else %}
+            <div class="customer-table-wrap">
+                <table class="customer-table">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Téléphone</th>
+                            <th>E-mail</th>
+                            <th>Adresse</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                            <tr>
+                                <td>{{ customer.full_name }}</td>
+                                <td>{{ customer.phone|default('—') }}</td>
+                                <td>{{ customer.email|default('—') }}</td>
+                                <td>{{ customer.address|default('—') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

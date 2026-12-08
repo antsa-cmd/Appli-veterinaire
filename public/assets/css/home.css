@@ -641,4 +641,13 @@ tr:hover td {
         margin-top: 24px;
     }
 
+
+    .customer-table-wrap {
+        overflow-x: auto;
+    }
+
+    .customer-table {
+        min-width: 640px;
+    }
+
 }
