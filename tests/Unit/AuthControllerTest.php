@@ -100,6 +100,44 @@ class AuthControllerTest extends TestCase
         self::assertNotSame('valid-token', $session->get('auth.csrf_token'));
     }
 
+    public function testLogoutClearsSessionAndRedirectsHome(): void
+    {
+        $db = $this->createDatabase();
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.user', ['id' => 1, 'full_name' => 'Nadia Ravel', 'role' => 'user']);
+        $session->set('auth.csrf_token', 'valid-token');
+        $session->set('other.data', 'temporary');
+
+        $app = $this->createApp(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/');
+        $app->expects($this->never())->method('halt');
+
+        (new AuthController($app, $db, $session, $this->config()))->logout();
+
+        self::assertNull($session->get('auth.user'));
+        self::assertNull($session->get('auth.csrf_token'));
+        self::assertNull($session->get('other.data'));
+    }
+
+    public function testLogoutRejectsInvalidCsrfToken(): void
+    {
+        $db = $this->createDatabase();
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.user', ['id' => 1, 'full_name' => 'Nadia Ravel', 'role' => 'user']);
+        $session->set('auth.csrf_token', 'valid-token');
+
+        $app = $this->createApp(['csrf_token' => 'invalid-token']);
+        $app->expects($this->once())->method('halt')->with(
+            403,
+            'Jeton de sécurité invalide. Recharge la page et réessaie.'
+        );
+        $app->expects($this->never())->method('redirect');
+
+        (new AuthController($app, $db, $session, $this->config()))->logout();
+
+        self::assertNotNull($session->get('auth.user'));
+    }
+
     /**
      * @param array<string,string> $requestData
      * @return Engine&MockObject
@@ -108,7 +146,7 @@ class AuthControllerTest extends TestCase
     {
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['request', 'render', 'redirect'])
+            ->addMethods(['request', 'render', 'redirect', 'halt'])
             ->getMock();
         $request = new Request();
         $request->data = new Collection($requestData);

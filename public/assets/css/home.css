@@ -107,36 +107,47 @@ header nav a:hover::after {
     width: 100%;
 }
 
-header nav .login-link {
+header nav .account-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    gap: 8px;
+    min-width: 42px;
+    min-height: 42px;
     margin-left: 8px;
+    padding: 0 12px;
     border: 1px solid rgb(255 255 255 / 55%);
-    border-radius: 50%;
+    border-radius: 999px;
     color: #f6f7ee;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
     transition: color 0.25s ease, background-color 0.25s ease;
 }
 
-header nav .login-link::after {
+header nav .account-link::after {
     display: none;
 }
 
-header nav .login-link svg {
+header nav .account-link svg {
     width: 21px;
     height: 21px;
+    flex: 0 0 auto;
 }
 
-header nav .login-link:hover {
+header nav .account-link:hover {
     color: var(--green);
     background: var(--lime);
 }
 
-header nav .login-link:focus-visible {
+header nav .account-link:focus-visible {
     outline: 3px solid var(--lime);
     outline-offset: 3px;
+}
+
+header nav .account-form {
+    display: inline-flex;
+    margin: 0;
 }
 
 
@@ -500,7 +511,7 @@ tr:hover td {
         gap: 18px;
     }
 
-    header nav .login-link {
+    header nav .account-link {
         margin-left: auto;
     }
 

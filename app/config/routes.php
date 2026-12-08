@@ -22,6 +22,7 @@ $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/login', [AuthController::class, 'loginForm']);
         $router->post('/login', [AuthController::class, 'login']);
+        $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/register', [AuthController::class, 'registerForm']);
         $router->post('/register', [AuthController::class, 'register']);
         $router->get('/services', [ServiceController::class, 'index']);

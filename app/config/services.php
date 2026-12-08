@@ -108,6 +108,8 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$twig->addGlobal('auth_user', $session->get('auth.user'));
+$twig->addGlobal('auth_csrf_token', $session->get('auth.csrf_token'));
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

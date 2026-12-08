@@ -76,6 +76,20 @@ class AuthController
         $this->app->redirect($this->config->baseUrl());
     }
 
+    public function logout(): void
+    {
+        $data = $this->app->request()->data;
+        if (!$this->isValidCsrfToken((string) ($data->csrf_token ?? ''))) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Recharge la page et réessaie.');
+            return;
+        }
+
+        $this->session->clear();
+        $this->session->regenerate(true);
+
+        $this->app->redirect($this->config->baseUrl());
+    }
+
     public function register(): void
     {
         $data = $this->app->request()->data;

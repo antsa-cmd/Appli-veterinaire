@@ -34,20 +34,26 @@
         }
         header .brand { font-weight: 700; letter-spacing: 0.02em; }
         header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
-        header nav .login-link {
+        header nav .account-link {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 42px;
-            height: 42px;
+            gap: 8px;
+            min-width: 42px;
+            min-height: 42px;
+            padding: 0 12px;
             border: 1px solid var(--border);
-            border-radius: 50%;
+            border-radius: 999px;
             color: var(--text);
+            background: transparent;
+            font: inherit;
+            cursor: pointer;
         }
-        header nav .login-link::after { display: none; }
-        header nav .login-link svg { width: 21px; height: 21px; }
-        header nav .login-link:hover { background: var(--border); text-decoration: none; }
-        header nav .login-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+        header nav .account-link::after { display: none; }
+        header nav .account-link svg { width: 21px; height: 21px; flex: 0 0 auto; }
+        header nav .account-link:hover { background: var(--border); text-decoration: none; }
+        header nav .account-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+        header nav .account-form { display: inline-flex; margin: 0; }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -69,6 +75,7 @@
         }
     </style>
     {% block head %}{% endblock %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/logout-dialog.css">
 </head>
 <body>
     <header>
@@ -76,18 +83,56 @@
         <nav aria-label="Navigation principale">
             <a href="{{ base_url }}#informations">Accueil</a>
             <a href="{{ base_url }}services">Nos services</a>
-            <a class="login-link" href="{{ base_url }}login" aria-label="Se connecter">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M10 17l5-5-5-5"></path>
-                    <path d="M15 12H3"></path>
-                    <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
-                </svg>
-            </a>
+            {% if auth_user %}
+                <form class="account-form" method="post" action="{{ base_url }}logout"
+                      data-confirm-logout>
+                    <input type="hidden" name="csrf_token" value="{{ auth_csrf_token }}">
+                    <button class="account-link" type="submit">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor"
+                             viewBox="0 0 16 16">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                            <path d="M14 14s-1-1.5-6-1.5S2 14 2 14s1-4 6-4 6 4 6 4"/>
+                        </svg>
+                        <span>Déconnexion</span>
+                    </button>
+                </form>
+            {% else %}
+                <a class="account-link" href="{{ base_url }}login" aria-label="Se connecter"
+                   title="Se connecter">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor"
+                         viewBox="0 0 16 16">
+                        <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                        <path d="M14 14s-1-1.5-6-1.5S2 14 2 14s1-4 6-4 6 4 6 4"/>
+                    </svg>
+                </a>
+            {% endif %}
         </nav>
     </header>
     <main>
         {% block body %}{% endblock %}
     </main>
+    {% if auth_user %}
+        <dialog class="logout-dialog" id="logout-confirm-dialog"
+                aria-labelledby="logout-dialog-title"
+                aria-describedby="logout-dialog-message">
+            <div class="logout-dialog__icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="1.7">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M15.75 9A3.75 3.75 0 1 1 8.25 9a3.75 3.75 0 0 1 7.5 0ZM4.5 20.1a7.5 7.5 0 0 1 15 0A17.9 17.9 0 0 1 12 21.75 17.9 17.9 0 0 1 4.5 20.1Z"/>
+                </svg>
+            </div>
+            <h2 id="logout-dialog-title">Se déconnecter ?</h2>
+            <p id="logout-dialog-message">
+                Vous serez déconnecté de votre compte et continuerez à naviguer
+                sur VetCare en tant que visiteur.
+            </p>
+            <form class="logout-dialog__actions" method="dialog">
+                <button class="logout-dialog__cancel" value="cancel">Annuler</button>
+                <button class="logout-dialog__confirm" value="confirm">Se déconnecter</button>
+            </form>
+        </dialog>
+    {% endif %}
+    <script src="{{ base_url }}assets/js/logout-confirm.js" nonce="{{ csp_nonce }}" defer></script>
 </body>
 </html>
