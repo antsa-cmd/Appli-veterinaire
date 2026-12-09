@@ -1,0 +1,91 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande {{ order.order_number }} — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/orders.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content order-page">
+    <section class="card">
+        <p><a href="{{ base_url }}admin/customers/{{ order.customer_id }}">← Retour au dossier client</a></p>
+        <p class="eyebrow">COMMANDE CLIENT</p>
+        <h1>{{ order.order_number }}</h1>
+
+        {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+        {% if success %}<div class="notice notice-success" role="status">{{ success }}</div>{% endif %}
+
+        <dl class="order-summary">
+            <div><dt>Client</dt><dd>{{ order.customer_name }}</dd></div>
+            <div><dt>Date</dt><dd>{{ order.order_date|date('d/m/Y') }}</dd></div>
+            <div><dt>État</dt><dd>{% if order.status == 'pending' %}En attente{% elseif order.status == 'confirmed' %}Confirmée{% elseif order.status == 'completed' %}Terminée{% else %}Annulée{% endif %}</dd></div>
+            <div><dt>Total</dt><dd class="order-total">{{ order.total_amount|number_format(0, ',', ' ') }} Ar</dd></div>
+        </dl>
+    </section>
+
+    <section class="card">
+        <h2>Lignes de commande</h2>
+        <form method="post" action="{{ base_url }}admin/orders/{{ order.id }}/lines" class="order-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="order-lines-scroll">
+                <table class="order-lines-table">
+                    <thead>
+                        <tr><th>Produit</th><th>Quantité</th><th>Prix unitaire enregistré</th><th>Total ligne</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for line in lines %}
+                            <tr>
+                                <td>
+                                    <input type="hidden" name="line_id[]" value="{{ line.id }}">
+                                    <select name="product_id[]" aria-label="Produit ligne {{ loop.index }}">
+                                        <option value="">Retirer cette ligne</option>
+                                        {% for product in products %}
+                                            <option value="{{ product.id }}" {% if line.product_id == product.id %}selected{% endif %}>
+                                                {{ product.name }} · {{ product.unit_price|number_format(0, ',', ' ') }} Ar
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" name="quantity[]" min="1" max="10000"
+                                           value="{{ line.quantity }}" inputmode="numeric"
+                                           aria-label="Quantité ligne {{ loop.index }}">
+                                </td>
+                                <td>{{ line.unit_price|number_format(0, ',', ' ') }} Ar</td>
+                                <td>{{ line.line_total|number_format(0, ',', ' ') }} Ar</td>
+                            </tr>
+                        {% endfor %}
+                        {% for row in 1..empty_rows %}
+                            <tr>
+                                <td>
+                                    <input type="hidden" name="line_id[]" value="">
+                                    <select name="product_id[]" aria-label="Nouveau produit ligne {{ loop.index }}">
+                                        <option value="">Ajouter un produit</option>
+                                        {% for product in products %}
+                                            {% if product.is_active %}
+                                                <option value="{{ product.id }}">
+                                                    {{ product.name }} · {{ product.unit_price|number_format(0, ',', ' ') }} Ar
+                                                </option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td><input type="number" name="quantity[]" min="1" max="10000" inputmode="numeric" aria-label="Quantité nouvelle ligne {{ loop.index }}"></td>
+                                <td>Prix catalogue à l’ajout</td>
+                                <td>Calculé à l’enregistrement</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted">Le prix unitaire des lignes existantes reste figé. Une nouvelle ligne prend le prix actuel du produit, puis le total est recalculé à l’enregistrement.</p>
+            <div class="order-actions">
+                <button class="primary-button" type="submit">Enregistrer les lignes</button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

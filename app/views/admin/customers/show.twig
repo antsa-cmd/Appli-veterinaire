@@ -130,6 +130,9 @@
         <div class="customer-section-heading">
             <h2>Commandes</h2>
             <span class="muted">{{ orders|length }} commande{% if orders|length != 1 %}s{% endif %}</span>
+            <a class="secondary-button" href="{{ base_url }}admin/orders/new?customer_id={{ customer.id }}">
+                Créer une commande
+            </a>
         </div>
         {% if orders is empty %}
             <p class="muted">Aucune commande n’est enregistrée pour ce client.</p>
@@ -148,7 +151,7 @@
                     <tbody>
                         {% for order in orders %}
                             <tr>
-                                <td>{{ order.order_number }}</td>
+                                <td><a href="{{ base_url }}admin/orders/{{ order.id }}">{{ order.order_number }}</a></td>
                                 <td>{{ order.order_date|date('d/m/Y') }}</td>
                                 <td>
                                     {% if order.status == 'pending' %}En attente

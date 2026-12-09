@@ -1,0 +1,64 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Nouvelle commande — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/orders.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content order-page">
+    <section class="card">
+        <p><a href="{{ base_url }}admin/customers/{{ customer.id }}">← Retour au dossier client</a></p>
+        <p class="eyebrow">COMMANDE CLIENT</p>
+        <h1>Nouvelle commande</h1>
+        <p>Client : <strong>{{ customer.full_name }}</strong></p>
+
+        {% if errors is not empty %}
+            <div class="notice notice-error" role="alert">
+                {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ base_url }}admin/orders/create" class="order-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="customer_id" value="{{ customer.id }}">
+            <div class="order-lines-scroll">
+                <table class="order-lines-table">
+                    <thead>
+                        <tr><th>Produit</th><th>Quantité</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in line_rows %}
+                            <tr>
+                                <td>
+                                    <select name="product_id[]" aria-label="Produit ligne {{ loop.index }}">
+                                        <option value="">Choisir un produit</option>
+                                        {% for product in products %}
+                                            <option value="{{ product.id }}" {% if row.product_id == product.id %}selected{% endif %}>
+                                                {{ product.name }} · {{ product.unit_price|number_format(0, ',', ' ') }} Ar
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" name="quantity[]" min="1" max="10000"
+                                           value="{{ row.quantity }}" inputmode="numeric"
+                                           aria-label="Quantité ligne {{ loop.index }}">
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted">Le prix affiché sera copié dans chaque ligne au moment de la création. Jusqu’à 20 lignes sont acceptées.</p>
+            <div class="order-actions">
+                <button class="primary-button" type="submit">Créer la commande</button>
+                <a class="secondary-button" href="{{ base_url }}admin/customers/{{ customer.id }}">Annuler</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

@@ -17,6 +17,7 @@ use App\Controller\CustomerController;
 use App\Controller\AppointmentController;
 use App\Controller\AnimalController;
 use App\Controller\AdminAuditController;
+use App\Controller\OrderController;
 use App\Controller\ProductController;
 use App\Middleware\AdminMiddleware;
 use flight\net\Router;
@@ -64,6 +65,10 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
             $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
             $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);
+            $router->get('/orders/new', [OrderController::class, 'createForm']);
+            $router->post('/orders/create', [OrderController::class, 'create']);
+            $router->get('/orders/@id:[0-9]+', [OrderController::class, 'show']);
+            $router->post('/orders/@id:[0-9]+/lines', [OrderController::class, 'updateLines']);
             $router->get('/audit-log', [AdminAuditController::class, 'index']);
             $router->get('/products', [ProductController::class, 'adminIndex']);
             $router->get('/products/create', [ProductController::class, 'createForm']);

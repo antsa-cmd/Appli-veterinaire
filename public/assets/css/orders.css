@@ -1,0 +1,115 @@
+.order-page {
+    max-width: 900px;
+}
+
+.order-page h1 {
+    overflow-wrap: anywhere;
+}
+
+.order-form {
+    display: grid;
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.order-lines-scroll {
+    overflow-x: auto;
+}
+
+.order-lines-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--ink, #20332f);
+    background: var(--white, #fff);
+}
+
+.order-lines-table th,
+.order-lines-table td {
+    min-width: 125px;
+    padding: 10px;
+    border-bottom: 1px solid var(--line, #dce3dd);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.order-lines-table th:first-child,
+.order-lines-table td:first-child {
+    min-width: 260px;
+}
+
+.order-lines-table select,
+.order-lines-table input {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 10px;
+    border: 1px solid #cbd6cf;
+    border-radius: 4px;
+    color: var(--ink, #20332f);
+    background: var(--white, #fff);
+    font: inherit;
+}
+
+.order-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 14px;
+    margin: 24px 0 0;
+}
+
+.order-summary div {
+    padding: 12px 14px;
+    border-left: 3px solid var(--green, #183f3b);
+    background: var(--paper, #f7f8f4);
+}
+
+.order-summary dt {
+    color: var(--muted, #68736e);
+    font-size: 0.82rem;
+}
+
+.order-summary dd {
+    margin: 4px 0 0;
+    font-weight: 700;
+}
+
+.order-total {
+    color: var(--green, #183f3b);
+    font-size: 1.15rem;
+}
+
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.order-actions .primary-button,
+.order-actions .secondary-button {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+}
+
+.order-actions .secondary-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 16px;
+}
+
+@media (max-width: 600px) {
+    .order-lines-table th,
+    .order-lines-table td {
+        padding: 8px;
+    }
+
+    .order-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .order-actions .primary-button,
+    .order-actions .secondary-button {
+        justify-content: center;
+    }
+}
