@@ -21,6 +21,10 @@ return [
         'base_url' => '/',
         'timezone' => 'UTC',
     ],
+    'auth' => [
+        // Enable only after an email delivery service is configured.
+        'require_email_verification' => false,
+    ],
     'database' => [
         // sqlite (default — works after create-project with no MySQL)
         // or mysql. Empty string disables DB registration and post/demo routes.

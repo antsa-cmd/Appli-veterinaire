@@ -1,0 +1,28 @@
+{% extends 'auth/layout.twig' %}
+
+{% block title %}Vérification de l’adresse e-mail | VetCare{% endblock %}
+
+{% block content %}
+    <div class="form-heading">
+        <p class="eyebrow">VÉRIFICATION DU COMPTE</p>
+        <h2>Vérifier l’adresse e-mail</h2>
+        {% if valid_token %}
+            <p class="intro">Confirme que tu souhaites vérifier l’adresse e-mail de ce compte.</p>
+        {% else %}
+            <p class="intro">Le lien de vérification est invalide ou a expiré.</p>
+        {% endif %}
+    </div>
+
+    {% if valid_token %}
+        <form method="post" action="{{ base_url }}verify-email" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <button class="primary-button" type="submit">Confirmer mon adresse e-mail</button>
+        </form>
+    {% else %}
+        <div class="notice notice-error" role="status">
+            L’envoi des liens de vérification n’est pas encore activé. Contacte la clinique pour obtenir de l’aide.
+        </div>
+    {% endif %}
+    <p class="switch-auth"><a href="{{ base_url }}login">Retour à la connexion</a></p>
+{% endblock %}

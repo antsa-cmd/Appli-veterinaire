@@ -46,8 +46,8 @@ class Appointment extends ActiveRecord
         string $animalSpecies,
         string $requestedAt,
         string $requestDetails
-    ): void {
-        $this->db->transaction(function (SimplePdo $db) use (
+    ): int {
+        return (int) $this->db->transaction(function (SimplePdo $db) use (
             $userId,
             $userName,
             $userEmail,
@@ -61,7 +61,7 @@ class Appointment extends ActiveRecord
             $animalSpecies,
             $requestedAt,
             $requestDetails
-        ): void {
+        ): int {
             if ($customerId === null) {
                 $db->runQuery(
                     'INSERT INTO customers (full_name, phone, email, address) VALUES (?, ?, ?, ?)',
@@ -108,6 +108,8 @@ class Appointment extends ActiveRecord
                 'INSERT INTO appointment_animals (appointment_id, animal_id) VALUES (?, ?)',
                 [$appointmentId, $animalId]
             );
+
+            return $appointmentId;
         });
     }
 

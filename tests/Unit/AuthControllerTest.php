@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\AuthController;
+use App\Model\AuthToken;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -35,14 +36,23 @@ class AuthControllerTest extends TestCase
         $controller = new AuthController($app, $db, $session, $this->config());
         $controller->register();
 
-        $user = $db->fetchRow('SELECT full_name, email, password_hash, role FROM users WHERE email = ?', ['nadia@example.test']);
+        $user = $db->fetchRow(
+            'SELECT u.id, u.full_name, u.email, u.password_hash, u.role,
+                    ev.verified_at AS email_verified_at
+             FROM users u
+             LEFT JOIN email_verifications ev ON ev.user_id = u.id
+            WHERE u.email = ?',
+            ['nadia@example.test']
+        );
         self::assertNotNull($user);
         self::assertSame('Nadia Ravel', (string) $user['full_name']);
         self::assertSame('user', (string) $user['role']);
         self::assertTrue(password_verify('motdepasse-demo-12', (string) $user['password_hash']));
+        self::assertStringContainsString('L’envoi des liens', (string) $session->get('auth.flash'));
+        self::assertNull($user['email_verified_at']);
         self::assertSame(
-            'Ton compte a été créé. Tu peux maintenant te connecter.',
-            $session->get('auth.flash')
+            'auth.registration',
+            (string) $db->fetchField('SELECT action FROM audit_logs WHERE actor_user_id = ?', [(int) $user['id']])
         );
     }
 
@@ -124,6 +134,37 @@ class AuthControllerTest extends TestCase
         self::assertNull($session->get('auth.redirect_after_login'));
     }
 
+    public function testLoginCanRequireVerifiedEmail(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
+            ['Nadia Ravel', 'nadia@example.test', password_hash('motdepasse-demo-12', PASSWORD_DEFAULT)]
+        );
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.csrf_token', 'valid-token');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'email' => 'nadia@example.test',
+            'password' => 'motdepasse-demo-12',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('auth/login', $this->callback(static function (array $data): bool {
+                return strpos($data['error'], 'Vérifie ton adresse') !== false;
+            }));
+        $app->expects($this->never())->method('redirect');
+
+        (new AuthController(
+            $app,
+            $db,
+            $session,
+            new Config(['app' => ['base_url' => '/'], 'auth' => ['require_email_verification' => true]])
+        ))->login();
+
+        self::assertNull($session->get('auth.user'));
+    }
+
     public function testLogoutClearsSessionAndRedirectsHome(): void
     {
         $db = $this->createDatabase();
@@ -163,6 +204,80 @@ class AuthControllerTest extends TestCase
         self::assertNotNull($session->get('auth.user'));
     }
 
+    public function testPasswordResetConsumesSingleUseTokenAndAuditsChange(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
+            ['Nadia Ravel', 'nadia@example.test', password_hash('old-password-123', PASSWORD_DEFAULT)]
+        );
+        $userId = (int) $db->lastInsertId();
+        $token = (new AuthToken($db))->issue($userId, 'password_reset', 1);
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.csrf_token', 'valid-token');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'token' => $token,
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        (new AuthController($app, $db, $session, $this->config()))->resetPassword();
+
+        $passwordHash = (string) $db->fetchField('SELECT password_hash FROM users WHERE id = ?', [$userId]);
+        self::assertTrue(password_verify('new-password-123', $passwordHash));
+        self::assertSame(
+            hash('sha256', $token),
+            (string) $db->fetchField('SELECT token_hash FROM auth_tokens WHERE purpose = ?', ['password_reset'])
+        );
+        self::assertNotNull($db->fetchField(
+            'SELECT consumed_at FROM auth_tokens WHERE purpose = ?',
+            ['password_reset']
+        ));
+        self::assertSame(
+            1,
+            (int) $db->fetchField(
+                'SELECT COUNT(*) FROM audit_logs WHERE action = ? AND actor_user_id = ?',
+                ['auth.password_reset.completed', $userId]
+            )
+        );
+        self::assertNull((new AuthToken($db))->findValid($token, 'password_reset'));
+    }
+
+    public function testEmailVerificationRequiresValidTokenAndRecordsVerifiedTimestamp(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
+            ['Nadia Ravel', 'nadia@example.test', password_hash('password-demo-123', PASSWORD_DEFAULT)]
+        );
+        $userId = (int) $db->lastInsertId();
+        $db->runQuery('INSERT INTO email_verifications (user_id, verified_at) VALUES (?, NULL)', [$userId]);
+        $token = (new AuthToken($db))->issue($userId, 'email_verification', 24);
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.csrf_token', 'valid-token');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'token' => $token,
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        (new AuthController($app, $db, $session, $this->config()))->verifyEmail();
+
+        self::assertNotNull($db->fetchField(
+            'SELECT verified_at FROM email_verifications WHERE user_id = ?',
+            [$userId]
+        ));
+        self::assertSame(
+            1,
+            (int) $db->fetchField(
+                'SELECT COUNT(*) FROM audit_logs WHERE action = ? AND actor_user_id = ?',
+                ['auth.email_verification.completed', $userId]
+            )
+        );
+    }
+
     /**
      * @param array<string,string> $requestData
      * @return Engine&MockObject
@@ -190,7 +305,29 @@ class AuthControllerTest extends TestCase
                 email TEXT NOT NULL COLLATE NOCASE UNIQUE,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT \'user\',
-                is_active INTEGER NOT NULL DEFAULT 1
+                is_active INTEGER NOT NULL DEFAULT 1,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE email_verifications (
+                user_id INTEGER PRIMARY KEY,
+                verified_at TEXT
+            );
+            CREATE TABLE auth_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                purpose TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE,
+                expires_at TEXT NOT NULL,
+                consumed_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor_user_id INTEGER,
+                action TEXT NOT NULL,
+                target_type TEXT,
+                target_id INTEGER,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 

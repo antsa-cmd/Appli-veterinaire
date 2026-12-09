@@ -15,6 +15,9 @@ VALUES
     (3, 'Gestionnaire VetCare', 'gestionnaire@vetcare.test',
      '$2y$12$mPq6cFldGEfsBoTOssHODuUcvFOJJ0qVK/2WzeXVHepT9GypDCZ52', 'manager', 1);
 
+INSERT OR IGNORE INTO email_verifications (user_id, verified_at)
+SELECT id, created_at FROM users;
+
 INSERT OR IGNORE INTO customers
     (id, full_name, phone, email, address, notes)
 VALUES

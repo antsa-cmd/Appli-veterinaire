@@ -16,6 +16,7 @@ use App\Utils\DatabaseFactory;
 use App\Controller\CustomerController;
 use App\Controller\AppointmentController;
 use App\Controller\AnimalController;
+use App\Controller\AdminAuditController;
 use App\Controller\ProductController;
 use App\Middleware\AdminMiddleware;
 use flight\net\Router;
@@ -30,6 +31,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/register', [AuthController::class, 'registerForm']);
         $router->post('/register', [AuthController::class, 'register']);
+        $router->get('/forgot-password', [AuthController::class, 'forgotPasswordForm']);
+        $router->post('/forgot-password', [AuthController::class, 'forgotPassword']);
+        $router->get('/reset-password', [AuthController::class, 'resetPasswordForm']);
+        $router->post('/reset-password', [AuthController::class, 'resetPassword']);
+        $router->get('/verify-email', [AuthController::class, 'verifyEmailForm']);
+        $router->post('/verify-email', [AuthController::class, 'verifyEmail']);
         $router->get('/services', [ServiceController::class, 'index']);
         $router->get('/services/@id:[0-9]+', [ServiceController::class, 'show']);
         $router->get('/products', [ProductController::class, 'index']);
@@ -57,6 +64,7 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
             $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
             $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);
+            $router->get('/audit-log', [AdminAuditController::class, 'index']);
             $router->get('/products', [ProductController::class, 'adminIndex']);
             $router->get('/products/create', [ProductController::class, 'createForm']);
             $router->post('/products/create', [ProductController::class, 'create']);

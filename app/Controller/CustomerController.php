@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Animal;
 use App\Model\Appointment;
+use App\Model\AuditLog;
 use App\Model\Customer;
 use App\Model\CustomerAccount;
 use App\Model\Order;
@@ -23,6 +24,9 @@ class CustomerController
 
     /** @var Animal */
     private $animals;
+
+    /** @var AuditLog */
+    private $auditLog;
 
     /** @var Appointment */
     private $appointments;
@@ -49,6 +53,7 @@ class CustomerController
     {
         $this->app = $app;
         $this->animals = new Animal($db);
+        $this->auditLog = new AuditLog($db);
         $this->appointments = new Appointment($db);
         $this->customers = new Customer($db);
         $this->customerAccounts = new CustomerAccount($db);
@@ -62,6 +67,12 @@ class CustomerController
     {
         $customers = $this->customers->listWithAccountEmail();
         $unlinkedUsers = $this->users->listUnlinkedCustomerAccounts();
+        $authUser = $this->session->get('auth.user');
+        $this->auditLog->record(
+            is_array($authUser) && is_int($authUser['id'] ?? null) ? $authUser['id'] : null,
+            'admin.customers.list.viewed',
+            'customers'
+        );
 
         $flash = (string) $this->session->get('admin.customers.flash', '');
         $this->session->delete('admin.customers.flash');
@@ -84,6 +95,13 @@ class CustomerController
             $this->app->halt(404, 'Client introuvable.');
             return;
         }
+        $authUser = $this->session->get('auth.user');
+        $this->auditLog->record(
+            is_array($authUser) && is_int($authUser['id'] ?? null) ? $authUser['id'] : null,
+            'admin.customers.profile.viewed',
+            'customer',
+            (int) $id
+        );
 
         $customer = $this->rowData($customerRow);
         $animals = [];
@@ -140,6 +158,13 @@ class CustomerController
                 break;
             case 'linked':
                 $this->setFlash('Le compte utilisateur est maintenant lié au dossier client.');
+                $authUser = $this->session->get('auth.user');
+                $this->auditLog->record(
+                    is_array($authUser) && is_int($authUser['id'] ?? null) ? $authUser['id'] : null,
+                    'admin.customers.account.linked',
+                    'customer',
+                    $customerId
+                );
                 break;
         }
 

@@ -62,6 +62,19 @@ The demo seed is not loaded in production. Existing databases are preserved;
 the automatic schema and seed initialization only runs when the `users` table
 does not exist.
 
+### Account security features
+
+Run `php runway migrate` to apply pending account-security migrations. The
+application includes email-verification and password-reset token flows, plus
+an administrator-only audit log at `/admin/audit-log`. Tokens are stored as
+SHA-256 hashes, expire, and can only be used once.
+
+Email delivery is intentionally not configured in this project yet. The
+verification and reset pages therefore cannot deliver links; keep
+`auth.require_email_verification` disabled until a real email sender is
+configured. Password recovery requests advise users to contact the clinic in
+the meantime.
+
 ### Docker
 
 ```bash

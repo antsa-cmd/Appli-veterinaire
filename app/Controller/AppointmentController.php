@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Animal;
 use App\Model\Appointment;
+use App\Model\AuditLog;
 use App\Model\Customer;
 use App\Model\CustomerAccount;
 use App\Model\Notification;
@@ -32,6 +33,9 @@ class AppointmentController
 
     /** @var Appointment */
     private $appointments;
+
+    /** @var AuditLog */
+    private $auditLog;
 
     /** @var Customer */
     private $customers;
@@ -60,6 +64,7 @@ class AppointmentController
         $this->db = $db;
         $this->animals = new Animal($db);
         $this->appointments = new Appointment($db);
+        $this->auditLog = new AuditLog($db);
         $this->customers = new Customer($db);
         $this->customerAccounts = new CustomerAccount($db);
         $this->notifications = new Notification($db);
@@ -225,7 +230,7 @@ class AppointmentController
             throw new RuntimeException('Impossible d’encoder les informations du rendez-vous.');
         }
 
-        $this->appointments->createBooking(
+        $appointmentId = $this->appointments->createBooking(
             (int) $user['id'],
             (string) $user['full_name'],
             (string) $user['email'],
@@ -240,6 +245,7 @@ class AppointmentController
             $requestedAt->format('Y-m-d H:i:s'),
             $encodedDetails
         );
+        $this->auditLog->record((int) $user['id'], 'customer.appointment.created', 'appointment', $appointmentId);
 
         $this->setAppointmentFlash(
             'Ta demande de rendez-vous a été envoyée. Tu peux suivre son état depuis cette page.'
@@ -299,6 +305,14 @@ class AppointmentController
             (int) $user['id'],
             $customerId
         );
+        if ($cancelled) {
+            $this->auditLog->record(
+                (int) $user['id'],
+                'customer.appointment.cancelled',
+                'appointment',
+                (int) $id
+            );
+        }
 
         $this->setAppointmentFlash(
             $cancelled
@@ -416,6 +430,7 @@ class AppointmentController
         $appointments = $this->formatAppointments(
             $this->appointments->listForAdmin($filterDate, $status, $filterServiceId, $sort)
         );
+        $this->auditLog->record((int) $user['id'], 'admin.appointments.list.viewed', 'appointments');
         $flash = (string) $this->session->get('admin.appointments.flash', '');
         $this->session->delete('admin.appointments.flash');
 
@@ -501,6 +516,14 @@ class AppointmentController
             $recipientId,
             $message
         );
+        if ($updated) {
+            $this->auditLog->record(
+                (int) $user['id'],
+                'admin.appointment.decided',
+                'appointment',
+                $appointmentId
+            );
+        }
 
         $this->setAdminFlash(
             $updated

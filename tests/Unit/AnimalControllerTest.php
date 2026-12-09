@@ -8,6 +8,7 @@ use App\Controller\AnimalController;
 use App\Utils\SqliteDatabaseInitializer;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -41,6 +42,8 @@ class AnimalControllerTest extends TestCase
                 return false;
             }));
 
-        (new AnimalController($app, $db))->index();
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.user', ['id' => 1, 'role' => 'admin']);
+        (new AnimalController($app, $db, $session))->index();
     }
 }

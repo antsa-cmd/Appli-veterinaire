@@ -30,8 +30,11 @@ class User extends ActiveRecord
     public function findActiveByEmail(string $email): ?Collection
     {
         return $this->db->fetchRow(
-            'SELECT id, full_name, email, password_hash, role
-             FROM users WHERE email = ? AND is_active = 1',
+            'SELECT u.id, u.full_name, u.email, u.password_hash, u.role,
+                    ev.verified_at AS email_verified_at
+             FROM users u
+             LEFT JOIN email_verifications ev ON ev.user_id = u.id
+             WHERE u.email = ? AND u.is_active = 1',
             [$email]
         );
     }
@@ -52,13 +55,26 @@ class User extends ActiveRecord
         ) !== false;
     }
 
-    public function createAccount(string $fullName, string $email, string $passwordHash): void
+    public function createAccount(string $fullName, string $email, string $passwordHash): int
     {
-        $this->db->runQuery(
-            'INSERT INTO users (full_name, email, password_hash, role, is_active)
-             VALUES (?, ?, ?, ?, 1)',
-            [$fullName, $email, $passwordHash, 'user']
-        );
+        return (int) $this->db->transaction(function (SimplePdo $db) use (
+            $fullName,
+            $email,
+            $passwordHash
+        ): int {
+            $db->runQuery(
+                'INSERT INTO users (full_name, email, password_hash, role, is_active)
+                 VALUES (?, ?, ?, ?, 1)',
+                [$fullName, $email, $passwordHash, 'user']
+            );
+            $userId = (int) $db->lastInsertId();
+            $db->runQuery(
+                'INSERT INTO email_verifications (user_id, verified_at) VALUES (?, NULL)',
+                [$userId]
+            );
+
+            return $userId;
+        });
     }
 
     /**

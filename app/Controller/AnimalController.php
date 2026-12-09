@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Animal;
+use App\Model\AuditLog;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 use flight\util\Collection;
 
 class AnimalController
@@ -18,10 +20,18 @@ class AnimalController
     /** @var Animal */
     private $animals;
 
-    public function __construct(Engine $app, SimplePdo $db)
+    /** @var AuditLog */
+    private $auditLog;
+
+    /** @var Session */
+    private $session;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
         $this->animals = new Animal($db);
+        $this->auditLog = new AuditLog($db);
+        $this->session = $session;
     }
 
     public function index(): void
@@ -34,6 +44,12 @@ class AnimalController
             );
             $animals[] = $animal;
         }
+        $authUser = $this->session->get('auth.user');
+        $this->auditLog->record(
+            is_array($authUser) && is_int($authUser['id'] ?? null) ? $authUser['id'] : null,
+            'admin.animals.list.viewed',
+            'animals'
+        );
 
         $this->app->render('admin/animals/index', [
             'animals' => $animals,

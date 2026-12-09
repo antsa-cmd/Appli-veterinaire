@@ -1,0 +1,57 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Journal des actions sensibles — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/appointments.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Journal des actions sensibles</h1>
+        <p>Les 200 événements les plus récents liés aux comptes, clients, animaux et rendez-vous.</p>
+        {% if entries is empty %}
+            <p class="muted">Aucune action enregistrée.</p>
+        {% else %}
+            <div class="customer-table-wrap">
+                <table class="customer-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Action</th>
+                            <th>Compte</th>
+                            <th>Élément concerné</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                            <tr>
+                                <td>{{ entry.created_at|date('d/m/Y à H:i:s') }}</td>
+                                <td>{{ entry.action_label }}</td>
+                                <td>
+                                    {% if entry.actor_name %}
+                                        {{ entry.actor_name }} · {{ entry.actor_email }}
+                                    {% else %}
+                                        Visiteur ou compte supprimé
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if entry.target_type %}
+                                        {{ entry.target_type }}{% if entry.target_id %} #{{ entry.target_id }}{% endif %}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
