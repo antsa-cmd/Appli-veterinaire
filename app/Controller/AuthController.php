@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\User;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -14,8 +15,8 @@ class AuthController
     /** @var Engine */
     private $app;
 
-    /** @var SimplePdo */
-    private $db;
+    /** @var User */
+    private $users;
 
     /** @var Session */
     private $session;
@@ -26,7 +27,7 @@ class AuthController
     public function __construct(Engine $app, SimplePdo $db, Session $session, Config $config)
     {
         $this->app = $app;
-        $this->db = $db;
+        $this->users = new User($db);
         $this->session = $session;
         $this->config = $config;
     }
@@ -54,10 +55,7 @@ class AuthController
 
         $user = null;
         if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
-            $user = $this->db->fetchRow(
-                'SELECT id, full_name, email, password_hash, role FROM users WHERE email = ? AND is_active = 1',
-                [$email]
-            );
+            $user = $this->users->findActiveByEmail($email);
         }
 
         if ($user === null || !password_verify($password, (string) $user['password_hash'])) {
@@ -136,8 +134,7 @@ class AuthController
             return;
         }
 
-        $existingUser = $this->db->fetchRow('SELECT id FROM users WHERE email = ?', [$email]);
-        if ($existingUser !== null) {
+        if ($this->users->emailExists($email)) {
             $this->renderRegister(
                 ['email' => 'Cette adresse e-mail ne peut pas être utilisée.'],
                 $fullName,
@@ -147,10 +144,7 @@ class AuthController
         }
 
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-        $this->db->runQuery(
-            'INSERT INTO users (full_name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)',
-            [$fullName, $email, $passwordHash, 'user']
-        );
+        $this->users->createAccount($fullName, $email, $passwordHash);
 
         $this->session->set('auth.flash', 'Ton compte a été créé. Tu peux maintenant te connecter.');
         $this->app->redirect($this->config->baseUrl() . 'login');

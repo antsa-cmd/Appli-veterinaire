@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Model;
 
 use flight\ActiveRecord;
+use flight\database\SimplePdo;
 
 /**
  * @property int $id
@@ -25,18 +26,57 @@ use flight\ActiveRecord;
  */
 class Product extends ActiveRecord
 {
+    /** @var SimplePdo */
+    private $db;
+
     /**
-     * @param mixed $databaseConnection PDO / SimplePdo compatible connection
+     * @param SimplePdo $databaseConnection
      */
-    public function __construct($databaseConnection)
+    public function __construct(SimplePdo $databaseConnection)
     {
+        $this->db = $databaseConnection;
         parent::__construct($databaseConnection, 'products');
     }
 
     public function activeServices(): self
     {
-        return $this
+        $this->eq('item_type', 'service');
+        $this->eq('is_active', 1);
+
+        return $this;
+    }
+
+    public function findActiveServiceById(int $serviceId): ?self
+    {
+        $service = new self($this->db);
+        $service->activeServices()->eq('id', $serviceId)->find();
+
+        return $service->isHydrated() ? $service : null;
+    }
+
+    /**
+     * @return array<int,Product>
+     */
+    public function listActiveServices(): array
+    {
+        $services = (new self($this->db))
+            ->activeServices()
+            ->orderByColumn('name', 'ASC')
+            ->findAll();
+        /** @var array<int,Product> $services */
+        return $services;
+    }
+
+    /**
+     * @return array<int,Product>
+     */
+    public function listServices(): array
+    {
+        $services = (new self($this->db))
             ->eq('item_type', 'service')
-            ->eq('is_active', 1);
+            ->orderByColumn('name', 'ASC')
+            ->findAll();
+        /** @var array<int,Product> $services */
+        return $services;
     }
 }

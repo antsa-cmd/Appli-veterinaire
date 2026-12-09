@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Animal;
+use App\Model\Appointment;
+use App\Model\Customer;
+use App\Model\CustomerAccount;
+use App\Model\Notification;
 use App\Model\Product;
+use App\Model\User;
 use App\Utils\Config;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
@@ -18,8 +24,26 @@ class AppointmentController
     /** @var Engine */
     private $app;
 
-    /** @var SimplePdo */
-    private $db;
+    /** @var Animal */
+    private $animals;
+
+    /** @var Appointment */
+    private $appointments;
+
+    /** @var Customer */
+    private $customers;
+
+    /** @var CustomerAccount */
+    private $customerAccounts;
+
+    /** @var Notification */
+    private $notifications;
+
+    /** @var Product */
+    private $products;
+
+    /** @var User */
+    private $users;
 
     /** @var Session */
     private $session;
@@ -30,7 +54,13 @@ class AppointmentController
     public function __construct(Engine $app, SimplePdo $db, Session $session, Config $config)
     {
         $this->app = $app;
-        $this->db = $db;
+        $this->animals = new Animal($db);
+        $this->appointments = new Appointment($db);
+        $this->customers = new Customer($db);
+        $this->customerAccounts = new CustomerAccount($db);
+        $this->notifications = new Notification($db);
+        $this->products = new Product($db);
+        $this->users = new User($db);
         $this->session = $session;
         $this->config = $config;
     }
@@ -85,16 +115,13 @@ class AppointmentController
 
         if ($animalIdInput !== '') {
             $existingAnimalId = (int) $animalIdInput;
-            $existingAnimalRows = $linkedCustomerId !== null && $existingAnimalId > 0
-                ? $this->db->fetchAll(
-                    'SELECT id, name, species FROM animals WHERE id = ? AND customer_id = ?',
-                    [$existingAnimalId, $linkedCustomerId]
-                )
-                : [];
-            if ($existingAnimalRows === []) {
+            $existingAnimalRow = $linkedCustomerId !== null && $existingAnimalId > 0
+                ? $this->animals->findOwnedByCustomer($existingAnimalId, $linkedCustomerId)
+                : null;
+            if ($existingAnimalRow === null) {
                 $errors['animal_id'] = 'Choisis un animal de ton dossier client ou saisis un nouvel animal.';
             } else {
-                $existingAnimal = $this->rowData($existingAnimalRows[0]);
+                $existingAnimal = $this->rowData($existingAnimalRow);
                 $animalId = (int) $existingAnimal['id'];
                 $animalName = (string) $existingAnimal['name'];
                 $animalSpecies = (string) $existingAnimal['species'];
@@ -190,8 +217,10 @@ class AppointmentController
             throw new RuntimeException('Impossible d’encoder les informations du rendez-vous.');
         }
 
-        $this->db->transaction(function (SimplePdo $db) use (
-            $user,
+        $this->appointments->createBooking(
+            (int) $user['id'],
+            (string) $user['full_name'],
+            (string) $user['email'],
             $linkedCustomerId,
             $animalId,
             $animalAgeYears,
@@ -200,52 +229,9 @@ class AppointmentController
             $serviceId,
             $animalName,
             $animalSpecies,
-            $requestedAt,
+            $requestedAt->format('Y-m-d H:i:s'),
             $encodedDetails
-        ): void {
-            $customerId = $linkedCustomerId;
-            if ($customerId === null) {
-                $db->runQuery(
-                    'INSERT INTO customers (full_name, phone, email, address) VALUES (?, ?, ?, ?)',
-                    [$user['full_name'], $phone, $user['email'], $address !== '' ? $address : null]
-                );
-                $customerId = (int) $db->lastInsertId();
-                $db->runQuery(
-                    'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
-                    [$customerId, $user['id']]
-                );
-            }
-
-            if ($animalId === null) {
-                $birthDate = (new DateTimeImmutable('today'))
-                    ->modify('-' . $animalAgeYears . ' years')
-                    ->format('Y-m-d');
-                $db->runQuery(
-                    'INSERT INTO animals (customer_id, name, species, birth_date) VALUES (?, ?, ?, ?)',
-                    [$customerId, $animalName, $animalSpecies, $birthDate]
-                );
-                $animalId = (int) $db->lastInsertId();
-            }
-
-            $db->runQuery(
-                'INSERT INTO appointments
-                    (customer_id, service_id, animal_name, animal_species, requested_at, request_details)
-                 VALUES (?, ?, ?, ?, ?, ?)',
-                [
-                    $customerId,
-                    $serviceId,
-                    $animalName,
-                    $animalSpecies,
-                    $requestedAt->format('Y-m-d H:i:s'),
-                    $encodedDetails,
-                ]
-            );
-            $appointmentId = (int) $db->lastInsertId();
-            $db->runQuery(
-                'INSERT INTO appointment_animals (appointment_id, animal_id) VALUES (?, ?)',
-                [$appointmentId, $animalId]
-            );
-        });
+        );
 
         $this->setAppointmentFlash(
             'Ta demande de rendez-vous a été envoyée. Tu peux suivre son état depuis cette page.'
@@ -263,10 +249,7 @@ class AppointmentController
         $customerId = $this->linkedCustomerId((int) $user['id']);
         $appointments = $customerId === null
             ? []
-            : $this->appointmentRows(
-                'WHERE a.customer_id = ?',
-                [$customerId]
-            );
+            : $this->formatAppointments($this->appointments->listForCustomer($customerId));
 
         $flash = (string) $this->session->get('appointments.flash', '');
         $flashIsError = (bool) $this->session->get('appointments.flash_error', false);
@@ -303,23 +286,11 @@ class AppointmentController
             return;
         }
 
-        $cancelled = $this->db->transaction(function (SimplePdo $db) use ($id, $user, $customerId): bool {
-            $statement = $db->runQuery(
-                'INSERT INTO appointment_cancellations (appointment_id, user_id)
-                 SELECT a.id, ?
-                 FROM appointments a
-                 WHERE a.id = ?
-                   AND a.customer_id = ?
-                   AND a.status = \'pending\'
-                   AND NOT EXISTS (
-                       SELECT 1 FROM appointment_cancellations ac
-                       WHERE ac.appointment_id = a.id
-                   )',
-                [$user['id'], (int) $id, $customerId]
-            );
-
-            return $statement->rowCount() === 1;
-        });
+        $cancelled = $this->appointments->cancelForCustomer(
+            (int) $id,
+            (int) $user['id'],
+            $customerId
+        );
 
         $this->setAppointmentFlash(
             $cancelled
@@ -337,11 +308,7 @@ class AppointmentController
             return;
         }
 
-        $notifications = $this->db->fetchAll(
-            'SELECT id, appointment_id, type, message, is_read, created_at
-             FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC',
-            [$user['id']]
-        );
+        $notifications = $this->notifications->listForUser((int) $user['id']);
         $this->app->render('appointments/notifications', [
             'notifications' => $notifications,
             'csrf_token' => $this->csrfToken(),
@@ -364,10 +331,7 @@ class AppointmentController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?',
-            [(int) $id, $user['id']]
-        );
+        $this->notifications->markReadForUser((int) $id, (int) $user['id']);
         $this->app->redirect($this->config->baseUrl() . 'notifications');
     }
 
@@ -383,8 +347,6 @@ class AppointmentController
         $status = $this->input($query, 'status');
         $serviceIdInput = $this->input($query, 'service_id');
         $filterErrors = [];
-        $conditions = [];
-        $params = [];
         $statusOptions = [
             'pending' => 'En attente',
             'accepted' => 'Traité',
@@ -392,10 +354,10 @@ class AppointmentController
             'cancelled' => 'Annulé par le client',
         ];
 
+        $filterDate = null;
         if ($date !== '') {
             if ($this->isValidDate($date)) {
-                $conditions[] = 'DATE(a.requested_at) = ?';
-                $params[] = $date;
+                $filterDate = $date;
             } else {
                 $filterErrors['date'] = 'Choisis une date valide.';
             }
@@ -405,25 +367,18 @@ class AppointmentController
             if (!array_key_exists($status, $statusOptions)) {
                 $filterErrors['status'] = 'Choisis un statut valide.';
                 $status = '';
-            } elseif ($status === 'cancelled') {
-                $conditions[] = 'ac.appointment_id IS NOT NULL';
-            } else {
-                $conditions[] = 'ac.appointment_id IS NULL AND a.status = ?';
-                $params[] = $status;
             }
         }
 
         $serviceOptions = [];
-        foreach ($this->db->fetchAll(
-            'SELECT id, name FROM products WHERE item_type = \'service\' ORDER BY name ASC'
-        ) as $serviceRow) {
-            $service = $this->rowData($serviceRow);
+        foreach ($this->products->listServices() as $service) {
             $serviceOptions[] = [
-                'id' => (int) $service['id'],
-                'name' => (string) $service['name'],
+                'id' => (int) $service->id,
+                'name' => (string) $service->name,
             ];
         }
 
+        $filterServiceId = null;
         if ($serviceIdInput !== '') {
             $serviceId = filter_var(
                 $serviceIdInput,
@@ -435,15 +390,12 @@ class AppointmentController
                 $filterErrors['service_id'] = 'Choisis un type de service valide.';
                 $serviceIdInput = '';
             } else {
-                $conditions[] = 'p.id = ?';
-                $params[] = (int) $serviceId;
+                $filterServiceId = (int) $serviceId;
             }
         }
 
-        $appointments = $this->appointmentRows(
-            $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions),
-            $params,
-            true
+        $appointments = $this->formatAppointments(
+            $this->appointments->listForAdmin($filterDate, $status, $filterServiceId)
         );
         $flash = (string) $this->session->get('admin.appointments.flash', '');
         $this->session->delete('admin.appointments.flash');
@@ -497,31 +449,20 @@ class AppointmentController
             return;
         }
 
-        $appointmentRows = $this->db->fetchAll(
-            'SELECT a.id, a.customer_id, a.status, a.requested_at, p.name AS service_name,
-                    ac.appointment_id AS cancellation_id
-             FROM appointments a
-             JOIN products p ON p.id = a.service_id
-             LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id
-             WHERE a.id = ?',
-            [$appointmentId]
-        );
-        if ($appointmentRows === []) {
+        $appointmentRow = $this->appointments->findForDecision($appointmentId);
+        if ($appointmentRow === null) {
             $this->app->halt(404, 'Rendez-vous introuvable.');
             return;
         }
-        $appointment = $this->rowData($appointmentRows[0]);
+        $appointment = $this->rowData($appointmentRow);
         if ((string) $appointment['status'] !== 'pending' || $appointment['cancellation_id'] !== null) {
             $this->setAdminFlash('Cette demande a déjà été traitée.');
             $this->app->redirect($this->config->baseUrl() . 'admin/appointments');
             return;
         }
 
-        $recipientId = $this->db->fetchField(
-            'SELECT user_id FROM customer_accounts WHERE customer_id = ?',
-            [(int) $appointment['customer_id']]
-        );
-        if ($recipientId === false) {
+        $recipientId = $this->customerAccounts->findUserIdForCustomer((int) $appointment['customer_id']);
+        if ($recipientId === null) {
             $this->setAdminFlash('Aucun compte utilisateur n’est lié à ce client pour recevoir la notification.');
             $this->app->redirect($this->config->baseUrl() . 'admin/appointments');
             return;
@@ -531,36 +472,13 @@ class AppointmentController
             ? 'Ta demande de rendez-vous pour « ' . (string) $appointment['service_name'] . ' » a été acceptée.'
             : 'Ta demande de rendez-vous pour « ' . (string) $appointment['service_name']
                 . ' » a été refusée. Motif : ' . $reason;
-        $updated = $this->db->transaction(function (SimplePdo $db) use (
+        $updated = $this->appointments->decideAndNotify(
             $appointmentId,
             $status,
             $reason,
             $recipientId,
             $message
-        ): bool {
-            $statement = $db->runQuery(
-                'UPDATE appointments
-                 SET status = ?, decision_reason = ?, updated_at = datetime(\'now\')
-                 WHERE id = ?
-                   AND status = \'pending\'
-                   AND NOT EXISTS (
-                       SELECT 1 FROM appointment_cancellations ac
-                       WHERE ac.appointment_id = appointments.id
-                   )',
-                [$status, $status === 'rejected' ? $reason : null, $appointmentId]
-            );
-            if ($statement->rowCount() !== 1) {
-                return false;
-            }
-
-            $db->runQuery(
-                'INSERT INTO notifications (user_id, appointment_id, type, message)
-                 VALUES (?, ?, ?, ?)',
-                [$recipientId, $appointmentId, 'appointment_' . $status, $message]
-            );
-
-            return true;
-        });
+        );
 
         $this->setAdminFlash(
             $updated
@@ -577,27 +495,13 @@ class AppointmentController
      */
     private function renderNewForm(array $user, ?Product $service, array $values, array $errors): void
     {
-        $services = (new Product($this->db))
-            ->activeServices()
-            ->orderByColumn('name', 'ASC')
-            ->findAll();
+        $services = $this->products->listActiveServices();
 
-        $customerRows = $this->db->fetchAll(
-            'SELECT c.id, c.full_name, c.phone, c.email, c.address
-             FROM customer_accounts ca
-             JOIN customers c ON c.id = ca.customer_id
-             WHERE ca.user_id = ?',
-            [$user['id']]
-        );
-        $customer = $customerRows === [] ? null : $this->rowData($customerRows[0]);
+        $customerRow = $this->customers->findForAppointmentUser((int) $user['id']);
+        $customer = $customerRow === null ? null : $this->rowData($customerRow);
         $animals = [];
         if ($customer !== null) {
-            $animalRows = $this->db->fetchAll(
-                'SELECT id, name, species, birth_date
-                 FROM animals WHERE customer_id = ? ORDER BY name ASC',
-                [(int) $customer['id']]
-            );
-            foreach ($animalRows as $animalRow) {
+            foreach ($this->animals->listForAppointmentForm((int) $customer['id']) as $animalRow) {
                 $animal = $this->rowData($animalRow);
                 $animal['age_years'] = $this->ageYears(
                     $animal['birth_date'] !== null ? (string) $animal['birth_date'] : null
@@ -646,18 +550,15 @@ class AppointmentController
             return null;
         }
 
-        $users = $this->db->fetchAll(
-            'SELECT id, full_name, email FROM users WHERE id = ? AND is_active = 1',
-            [$userId]
-        );
-        if ($users === []) {
+        $userRow = $this->users->findActiveById($userId);
+        if ($userRow === null) {
             $this->session->clear();
             $this->session->regenerate(true);
             $this->app->redirect($this->config->baseUrl() . 'login');
             return null;
         }
 
-        $row = $this->rowData($users[0]);
+        $row = $this->rowData($userRow);
         return [
             'id' => (int) $row['id'],
             'full_name' => (string) $row['full_name'],
@@ -667,49 +568,20 @@ class AppointmentController
 
     private function findActiveService(int $serviceId): ?Product
     {
-        $service = new Product($this->db);
-        $service->activeServices()->eq('id', $serviceId)->find();
-
-        return $service->isHydrated() ? $service : null;
+        return $this->products->findActiveServiceById($serviceId);
     }
 
     private function linkedCustomerId(int $userId): ?int
     {
-        $customerId = $this->db->fetchField(
-            'SELECT customer_id FROM customer_accounts WHERE user_id = ?',
-            [$userId]
-        );
-
-        return $customerId === false ? null : (int) $customerId;
+        return $this->customerAccounts->findCustomerIdForUser($userId);
     }
 
     /**
-     * @param array<int,mixed> $params
+     * @param array<int,Collection|array<string,mixed>> $rows
      * @return array<int,array<string,mixed>>
      */
-    private function appointmentRows(string $where, array $params, bool $pendingFirst = false): array
+    private function formatAppointments(array $rows): array
     {
-        $order = $pendingFirst
-            ? ' ORDER BY CASE
-                    WHEN ac.appointment_id IS NULL AND a.status = \'pending\' THEN 0
-                    WHEN ac.appointment_id IS NOT NULL THEN 2
-                    ELSE 1
-                END, a.requested_at ASC, a.id ASC'
-            : ' ORDER BY a.requested_at DESC, a.id DESC';
-        $rows = $this->db->fetchAll(
-            'SELECT a.id, a.animal_name, a.animal_species, a.requested_at, a.request_details,
-                    CASE WHEN ac.appointment_id IS NOT NULL THEN \'cancelled\' ELSE a.status END AS status,
-                    ac.cancelled_at, a.decision_reason, a.created_at, c.full_name AS customer_name,
-                    c.phone AS customer_phone, c.email AS customer_email, p.name AS service_name
-             FROM appointments a
-             JOIN customers c ON c.id = a.customer_id
-             JOIN products p ON p.id = a.service_id '
-                . 'LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id '
-                . $where
-                . $order,
-            $params
-        );
-
         $appointments = [];
         foreach ($rows as $row) {
             $row = $this->rowData($row);

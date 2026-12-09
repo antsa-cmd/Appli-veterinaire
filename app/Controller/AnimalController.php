@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Animal;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -14,28 +15,19 @@ class AnimalController
     /** @var Engine */
     private $app;
 
-    /** @var SimplePdo */
-    private $db;
+    /** @var Animal */
+    private $animals;
 
     public function __construct(Engine $app, SimplePdo $db)
     {
         $this->app = $app;
-        $this->db = $db;
+        $this->animals = new Animal($db);
     }
 
     public function index(): void
     {
-        $rows = $this->db->fetchAll(
-            'SELECT a.id, a.name, a.species, a.breed, a.birth_date, a.sex,
-                    c.id AS customer_id, c.full_name AS owner_name,
-                    c.phone AS owner_phone, c.email AS owner_email
-             FROM animals a
-             JOIN customers c ON c.id = a.customer_id
-             ORDER BY c.full_name ASC, a.name ASC'
-        );
-
         $animals = [];
-        foreach ($rows as $row) {
+        foreach ($this->animals->listWithOwner() as $row) {
             $animal = $this->rowData($row);
             $animal['age_years'] = $this->ageYears(
                 $animal['birth_date'] !== null ? (string) $animal['birth_date'] : null

@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Animal;
+use App\Model\Appointment;
+use App\Model\Customer;
+use App\Model\CustomerAccount;
+use App\Model\Order;
+use App\Model\User;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -15,8 +21,23 @@ class CustomerController
     /** @var Engine */
     private $app;
 
-    /** @var SimplePdo */
-    private $db;
+    /** @var Animal */
+    private $animals;
+
+    /** @var Appointment */
+    private $appointments;
+
+    /** @var Customer */
+    private $customers;
+
+    /** @var CustomerAccount */
+    private $customerAccounts;
+
+    /** @var Order */
+    private $orders;
+
+    /** @var User */
+    private $users;
 
     /** @var Session */
     private $session;
@@ -27,27 +48,20 @@ class CustomerController
     public function __construct(Engine $app, SimplePdo $db, Session $session, Config $config)
     {
         $this->app = $app;
-        $this->db = $db;
+        $this->animals = new Animal($db);
+        $this->appointments = new Appointment($db);
+        $this->customers = new Customer($db);
+        $this->customerAccounts = new CustomerAccount($db);
+        $this->orders = new Order($db);
+        $this->users = new User($db);
         $this->session = $session;
         $this->config = $config;
     }
 
     public function index(): void
     {
-        $customers = $this->db->fetchAll(
-            'SELECT c.id, c.full_name, c.phone, c.email, c.address, u.email AS account_email
-             FROM customers c
-             LEFT JOIN customer_accounts ca ON ca.customer_id = c.id
-             LEFT JOIN users u ON u.id = ca.user_id
-             ORDER BY c.full_name ASC'
-        );
-        $unlinkedUsers = $this->db->fetchAll(
-            'SELECT u.id, u.full_name, u.email
-             FROM users u
-             LEFT JOIN customer_accounts ca ON ca.user_id = u.id
-             WHERE u.role = \'user\' AND u.is_active = 1 AND ca.user_id IS NULL
-             ORDER BY u.full_name ASC'
-        );
+        $customers = $this->customers->listWithAccountEmail();
+        $unlinkedUsers = $this->users->listUnlinkedCustomerAccounts();
 
         $flash = (string) $this->session->get('admin.customers.flash', '');
         $this->session->delete('admin.customers.flash');
@@ -65,62 +79,28 @@ class CustomerController
      */
     public function show($id): void
     {
-        $customerRows = $this->db->fetchAll(
-            'SELECT c.id, c.full_name, c.phone, c.email, c.address, c.notes,
-                    c.created_at, c.updated_at, u.full_name AS account_name,
-                    u.email AS account_email, u.is_active AS account_is_active
-             FROM customers c
-             LEFT JOIN customer_accounts ca ON ca.customer_id = c.id
-             LEFT JOIN users u ON u.id = ca.user_id
-             WHERE c.id = ?',
-            [(int) $id]
-        );
-        if ($customerRows === []) {
+        $customerRow = $this->customers->findAdminDetails((int) $id);
+        if ($customerRow === null) {
             $this->app->halt(404, 'Client introuvable.');
             return;
         }
 
-        $customer = $this->rowData($customerRows[0]);
-        $animalRows = $this->db->fetchAll(
-            'SELECT id, name, species, breed, sex, birth_date, notes, created_at
-             FROM animals WHERE customer_id = ? ORDER BY name ASC',
-            [(int) $customer['id']]
-        );
+        $customer = $this->rowData($customerRow);
         $animals = [];
-        foreach ($animalRows as $animalRow) {
+        foreach ($this->animals->listForCustomer((int) $customer['id']) as $animalRow) {
             $animal = $this->rowData($animalRow);
             $animal['age_years'] = $this->ageYears(
                 $animal['birth_date'] !== null ? (string) $animal['birth_date'] : null
             );
             $animals[] = $animal;
         }
-        $appointmentRows = $this->db->fetchAll(
-            'SELECT a.id,
-                    COALESCE(animal.name, a.animal_name) AS animal_name,
-                    COALESCE(animal.species, a.animal_species) AS animal_species,
-                    a.requested_at,
-                    CASE WHEN ac.appointment_id IS NOT NULL THEN \'cancelled\' ELSE a.status END AS status,
-                    ac.cancelled_at, a.decision_reason, a.request_details, p.name AS service_name
-             FROM appointments a
-             JOIN products p ON p.id = a.service_id
-             LEFT JOIN appointment_animals aa ON aa.appointment_id = a.id
-             LEFT JOIN animals animal ON animal.id = aa.animal_id
-             LEFT JOIN appointment_cancellations ac ON ac.appointment_id = a.id
-             WHERE a.customer_id = ?
-             ORDER BY a.requested_at DESC, a.id DESC',
-            [(int) $customer['id']]
-        );
         $appointments = [];
-        foreach ($appointmentRows as $appointmentRow) {
+        foreach ($this->appointments->listForCustomerProfile((int) $customer['id']) as $appointmentRow) {
             $appointment = $this->rowData($appointmentRow);
             $appointment['details'] = $this->appointmentDetails((string) $appointment['request_details']);
             $appointments[] = $appointment;
         }
-        $orders = $this->db->fetchAll(
-            'SELECT id, order_number, order_date, status, payment_status, total_amount
-             FROM orders WHERE customer_id = ? ORDER BY order_date DESC, id DESC',
-            [(int) $customer['id']]
-        );
+        $orders = $this->orders->listForCustomer((int) $customer['id']);
 
         $this->app->render('admin/customers/show', [
             'customer' => $customer,
@@ -149,33 +129,18 @@ class CustomerController
             return;
         }
 
-        $customer = $this->db->fetchAll(
-            'SELECT id FROM customers WHERE id = ?',
-            [$customerId]
-        );
-        $user = $this->db->fetchAll(
-            'SELECT id FROM users WHERE id = ? AND role = \'user\' AND is_active = 1',
-            [$userId]
-        );
-        $existingCustomerLink = $this->db->fetchField(
-            'SELECT user_id FROM customer_accounts WHERE customer_id = ?',
-            [$customerId]
-        );
-        $existingUserLink = $this->db->fetchField(
-            'SELECT customer_id FROM customer_accounts WHERE user_id = ?',
-            [$userId]
-        );
-
-        if ($customer === [] || $user === []) {
-            $this->setFlash('Le client ou le compte choisi n’existe pas ou n’est pas actif.');
-        } elseif ($existingCustomerLink !== false || $existingUserLink !== false) {
-            $this->setFlash('Ce client ou ce compte est déjà lié à un autre compte client.');
-        } else {
-            $this->db->runQuery(
-                'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
-                [$customerId, $userId]
-            );
-            $this->setFlash('Le compte utilisateur est maintenant lié au dossier client.');
+        $linkResult = $this->customerAccounts->linkActiveUser($customerId, $userId);
+        switch ($linkResult) {
+            case 'customer_missing':
+            case 'user_missing':
+                $this->setFlash('Le client ou le compte choisi n’existe pas ou n’est pas actif.');
+                break;
+            case 'already_linked':
+                $this->setFlash('Ce client ou ce compte est déjà lié à un autre compte client.');
+                break;
+            case 'linked':
+                $this->setFlash('Le compte utilisateur est maintenant lié au dossier client.');
+                break;
         }
 
         $this->app->redirect($this->config->baseUrl() . 'admin/customers');
