@@ -69,11 +69,11 @@ application includes email-verification and password-reset token flows, plus
 an administrator-only audit log at `/admin/audit-log`. Tokens are stored as
 SHA-256 hashes, expire, and can only be used once.
 
-Email delivery is intentionally not configured in this project yet. The
-verification and reset pages therefore cannot deliver links; keep
-`auth.require_email_verification` disabled until a real email sender is
-configured. Password recovery requests advise users to contact the clinic in
-the meantime.
+Email delivery is intentionally not configured in this project yet. In
+development, password-reset requests for existing accounts show a simulation
+link directly on the page; this link is never exposed outside development.
+Verification links still require a real email sender. Keep
+`auth.require_email_verification` disabled until that sender is configured.
 
 ### Docker
 

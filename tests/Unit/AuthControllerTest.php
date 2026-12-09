@@ -165,6 +165,66 @@ class AuthControllerTest extends TestCase
         self::assertNull($session->get('auth.user'));
     }
 
+    public function testForgotPasswordExposesSimulationLinkOnlyInDevelopment(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
+            ['Nadia Ravel', 'nadia@example.test', password_hash('password-demo-123', PASSWORD_DEFAULT)]
+        );
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.csrf_token', 'valid-token');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'email' => 'nadia@example.test',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('auth/forgot-password', $this->callback(static function (array $data) use ($db): bool {
+                $prefix = '/reset-password?token=';
+                if (strpos($data['reset_url'], $prefix) !== 0) {
+                    return false;
+                }
+
+                $token = substr($data['reset_url'], strlen($prefix));
+                return (new AuthToken($db))->findValid($token, 'password_reset') !== null;
+            }));
+
+        (new AuthController(
+            $app,
+            $db,
+            $session,
+            new Config(['app' => ['base_url' => '/', 'env' => 'development']])
+        ))->forgotPassword();
+    }
+
+    public function testForgotPasswordNeverExposesSimulationLinkOutsideDevelopment(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
+            ['Nadia Ravel', 'nadia@example.test', password_hash('password-demo-123', PASSWORD_DEFAULT)]
+        );
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.csrf_token', 'valid-token');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'email' => 'nadia@example.test',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with('auth/forgot-password', $this->callback(static function (array $data): bool {
+                return $data['reset_url'] === '';
+            }));
+
+        (new AuthController(
+            $app,
+            $db,
+            $session,
+            new Config(['app' => ['base_url' => '/', 'env' => 'production']])
+        ))->forgotPassword();
+    }
+
     public function testLogoutClearsSessionAndRedirectsHome(): void
     {
         $db = $this->createDatabase();

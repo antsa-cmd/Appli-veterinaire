@@ -196,6 +196,7 @@ class AuthController
             'error' => '',
             'success' => '',
             'email' => '',
+            'reset_url' => '',
         ]);
     }
 
@@ -209,14 +210,20 @@ class AuthController
                 'error' => 'La session du formulaire a expiré. Réessaie.',
                 'success' => '',
                 'email' => $email,
+                'reset_url' => '',
             ]);
             return;
         }
 
+        $resetUrl = '';
         if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
             $user = $this->users->findActiveByEmail($email);
             if ($user !== null) {
-                $this->tokens->issue((int) $user['id'], 'password_reset', 1);
+                $token = $this->tokens->issue((int) $user['id'], 'password_reset', 1);
+                if (strtolower($this->config->env()) === 'development') {
+                    $resetUrl = $this->config->baseUrl()
+                        . 'reset-password?token=' . rawurlencode($token);
+                }
                 $this->auditLog->record(
                     (int) $user['id'],
                     'auth.password_reset.requested',
@@ -226,11 +233,15 @@ class AuthController
             }
         }
 
+        $isDevelopment = strtolower($this->config->env()) === 'development';
         $this->app->render('auth/forgot-password', [
             'csrf_token' => $this->csrfToken(),
             'error' => '',
-            'success' => 'Si le compte existe, la demande a été enregistrée. L’envoi du lien par e-mail n’est pas encore activé; contacte la clinique pour obtenir de l’aide.',
+            'success' => $isDevelopment
+                ? 'Aucun e-mail n’a été envoyé. Pour un compte existant, le lien simulé apparaît ci-dessous.'
+                : 'Si le compte existe, la demande a été enregistrée. L’envoi du lien par e-mail n’est pas encore activé; contacte la clinique pour obtenir de l’aide.',
             'email' => '',
+            'reset_url' => $resetUrl,
         ]);
     }
 
