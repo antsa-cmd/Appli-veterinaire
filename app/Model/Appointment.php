@@ -157,7 +157,7 @@ class Appointment extends ActiveRecord
     /**
      * @return array<int,Collection|array<string,mixed>>
      */
-    public function listForAdmin(?string $date, string $status, ?int $serviceId): array
+    public function listForAdmin(?string $date, string $status, ?int $serviceId, string $sort = 'newest'): array
     {
         $conditions = [];
         $params = [];
@@ -181,7 +181,7 @@ class Appointment extends ActiveRecord
 
         $where = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
 
-        return $this->findRows($where, $params, true);
+        return $this->findRows($where, $params, true, $sort);
     }
 
     public function findForDecision(int $appointmentId): ?Collection
@@ -265,15 +265,15 @@ class Appointment extends ActiveRecord
      * @param array<int,mixed> $params
      * @return array<int,Collection|array<string,mixed>>
      */
-    private function findRows(string $where, array $params, bool $pendingFirst): array
+    private function findRows(string $where, array $params, bool $adminList, string $sort = 'newest'): array
     {
-        $order = $pendingFirst
-            ? ' ORDER BY CASE
-                    WHEN ac.appointment_id IS NULL AND a.status = \'pending\' THEN 0
-                    WHEN ac.appointment_id IS NOT NULL THEN 2
-                    ELSE 1
-                END, a.requested_at ASC, a.id ASC'
-            : ' ORDER BY a.requested_at DESC, a.id DESC';
+        if ($adminList) {
+            $order = $sort === 'oldest'
+                ? ' ORDER BY a.created_at ASC, a.id ASC'
+                : ' ORDER BY a.created_at DESC, a.id DESC';
+        } else {
+            $order = ' ORDER BY a.requested_at DESC, a.id DESC';
+        }
 
         return $this->db->fetchAll(
             'SELECT a.id, a.animal_name, a.animal_species, a.requested_at, a.request_details,

@@ -95,18 +95,37 @@
     max-width: min(520px, calc(100% - 32px));
     margin: 0 auto;
     padding: 14px 20px;
-    border: 1px solid #315d52;
-    border-radius: 6px;
-    color: #fff;
-    background: #183f3b;
-    box-shadow: 0 8px 28px rgb(10 25 22 / 24%);
+    border: 1px solid #dce3dd;
+    border-radius: 8px;
+    color: #183f3b;
+    background: #fff;
+    box-shadow:
+        0 8px 28px rgb(10 25 22 / 24%),
+        0 0 0 4px rgb(167 201 87 / 18%);
     text-align: center;
-    animation: session-toast-dismiss 5s ease forwards;
+    animation:
+        session-toast-dismiss 5s ease forwards,
+        session-toast-pulse 1s ease-in-out 3;
 }
 
 @keyframes session-toast-dismiss {
     0%, 84% { opacity: 1; visibility: visible; }
     100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes session-toast-pulse {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+        box-shadow:
+            0 8px 28px rgb(10 25 22 / 24%),
+            0 0 0 4px rgb(167 201 87 / 18%);
+    }
+    50% {
+        transform: translateY(-4px) scale(1.02);
+        box-shadow:
+            0 12px 34px rgb(10 25 22 / 30%),
+            0 0 0 8px rgb(167 201 87 / 28%);
+    }
 }
 
 @media (max-width: 480px) {
@@ -122,5 +141,9 @@
 @media (prefers-reduced-motion: reduce) {
     .logout-dialog__actions button {
         transition: none;
+    }
+
+    .session-toast {
+        animation: session-toast-dismiss 5s ease forwards;
     }
 }

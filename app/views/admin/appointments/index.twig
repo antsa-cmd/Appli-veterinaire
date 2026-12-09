@@ -46,6 +46,17 @@
                     </select>
                     {% if filter_errors.service_id %}<p class="field-error">{{ filter_errors.service_id }}</p>{% endif %}
                 </div>
+                <div class="field">
+                    <label for="filter-sort">Ordre de réception</label>
+                    <select id="filter-sort" name="sort">
+                        {% for value, label in sort_options %}
+                            <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if filter_errors.sort %}<p class="field-error">{{ filter_errors.sort }}</p>{% endif %}
+                </div>
             </div>
             <div class="appointment-filter-actions">
                 <button class="primary-button" type="submit">Filtrer</button>

@@ -81,6 +81,15 @@ CREATE TABLE IF NOT EXISTS products (
         ON UPDATE CASCADE ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS service_options (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    option_type TEXT NOT NULL CHECK (option_type IN ('vaccine', 'coat')),
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    UNIQUE (option_type, name)
+);
+
 CREATE TABLE IF NOT EXISTS appointments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     customer_id INTEGER NOT NULL,

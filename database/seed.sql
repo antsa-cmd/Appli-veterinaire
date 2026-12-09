@@ -53,6 +53,18 @@ VALUES
     (5, 4, 'Vaccination', 'Prestation de vaccination.', 'service', 'SERV-VACC-001', 45000, NULL, 1),
     (6, 4, 'Toilettage simple', 'Nettoyage et toilettage.', 'service', 'SERV-TOIL-001', 35000, NULL, 1);
 
+INSERT OR IGNORE INTO service_options (option_type, name, sort_order)
+VALUES
+    ('vaccine', 'Vaccin antirabique', 1),
+    ('vaccine', 'Vaccin CHPP (chien)', 2),
+    ('vaccine', 'Vaccin trivalent félin', 3),
+    ('vaccine', 'Vaccin polyvalent félin', 4),
+    ('coat', 'Poil court', 1),
+    ('coat', 'Poil mi-long', 2),
+    ('coat', 'Poil long', 3),
+    ('coat', 'Pelage dense', 4),
+    ('coat', 'Pelage emmêlé', 5);
+
 INSERT OR IGNORE INTO orders
     (id, customer_id, animal_id, created_by, order_number, order_date,
      status, payment_status, total_amount, notes)

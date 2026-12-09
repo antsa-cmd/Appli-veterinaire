@@ -190,9 +190,19 @@ class AppointmentControllerTest extends TestCase
             ->method('render')
             ->with('appointments/new', $this->callback(static function (array $data): bool {
                 $fieldNames = array_column($data['fields'], 'name');
+                $vaccineField = null;
+                foreach ($data['fields'] as $field) {
+                    if ($field['name'] === 'vaccine_requested') {
+                        $vaccineField = $field;
+                        break;
+                    }
+                }
                 return $data['service'] instanceof \App\Model\Product
                     && in_array('vaccine_requested', $fieldNames, true)
-                    && in_array('last_vaccination_date', $fieldNames, true);
+                    && in_array('last_vaccination_date', $fieldNames, true)
+                    && $vaccineField !== null
+                    && $vaccineField['type'] === 'select'
+                    && in_array('Vaccin antirabique', $vaccineField['options'], true);
             }));
         $app->expects($this->never())->method('redirect');
 
@@ -350,6 +360,55 @@ class AppointmentControllerTest extends TestCase
             }));
 
         (new AppointmentController($pendingApp, $db, $session, $this->config()))->adminIndex();
+    }
+
+    public function testAdminAppointmentListSortsByReceptionDate(): void
+    {
+        $db = $this->createDatabase();
+        $insert = static function (string $createdAt) use ($db): int {
+            $db->runQuery(
+                'INSERT INTO appointments
+                    (customer_id, service_id, animal_name, animal_species, requested_at, request_details, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [
+                    1,
+                    4,
+                    'Milo',
+                    'Chien',
+                    '2027-01-10 10:00:00',
+                    '{"fields":{"reason":"Contrôle"},"message":""}',
+                    $createdAt,
+                ]
+            );
+
+            return (int) $db->lastInsertId();
+        };
+
+        $oldestId = $insert('2026-01-01 10:00:00');
+        $newestId = $insert('2026-01-03 10:00:00');
+        $session = $this->userSession(1, 'admin');
+
+        $newestApp = $this->createApp([], []);
+        $newestApp->expects($this->once())
+            ->method('render')
+            ->with('admin/appointments/index', $this->callback(
+                static function (array $data) use ($newestId): bool {
+                    return $data['appointments'][0]['id'] === $newestId
+                        && $data['filters']['sort'] === 'newest';
+                }
+            ));
+        (new AppointmentController($newestApp, $db, $session, $this->config()))->adminIndex();
+
+        $oldestApp = $this->createApp([], ['sort' => 'oldest']);
+        $oldestApp->expects($this->once())
+            ->method('render')
+            ->with('admin/appointments/index', $this->callback(
+                static function (array $data) use ($oldestId): bool {
+                    return $data['appointments'][0]['id'] === $oldestId
+                        && $data['filters']['sort'] === 'oldest';
+                }
+            ));
+        (new AppointmentController($oldestApp, $db, $session, $this->config()))->adminIndex();
     }
 
     public function testClientCanCancelOwnPendingAppointment(): void

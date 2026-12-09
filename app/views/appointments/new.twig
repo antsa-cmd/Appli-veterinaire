@@ -146,6 +146,17 @@
                                 <textarea id="{{ field.name }}" name="{{ field.name }}" rows="3"
                                           maxlength="1000" {% if field.required %}required{% endif %}
                                           aria-invalid="{{ field.error ? 'true' : 'false' }}">{{ field.value }}</textarea>
+                            {% elseif field.type == 'select' %}
+                                <select id="{{ field.name }}" name="{{ field.name }}"
+                                        {% if field.required %}required{% endif %}
+                                        aria-invalid="{{ field.error ? 'true' : 'false' }}">
+                                    <option value="">Choisir une option</option>
+                                    {% for option in field.options %}
+                                        <option value="{{ option }}" {% if field.value == option %}selected{% endif %}>
+                                            {{ option }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
                             {% else %}
                                 <input id="{{ field.name }}" name="{{ field.name }}" type="{{ field.type }}"
                                        maxlength="1000" value="{{ field.value }}"

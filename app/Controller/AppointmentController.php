@@ -24,6 +24,9 @@ class AppointmentController
     /** @var Engine */
     private $app;
 
+    /** @var SimplePdo */
+    private $db;
+
     /** @var Animal */
     private $animals;
 
@@ -54,6 +57,7 @@ class AppointmentController
     public function __construct(Engine $app, SimplePdo $db, Session $session, Config $config)
     {
         $this->app = $app;
+        $this->db = $db;
         $this->animals = new Animal($db);
         $this->appointments = new Appointment($db);
         $this->customers = new Customer($db);
@@ -181,6 +185,10 @@ class AppointmentController
             }
             if (strlen($value) > 1000) {
                 $errors['details_' . $field['name']] = 'Ce champ ne peut pas dépasser 1 000 caractères.';
+            }
+            if ($field['type'] === 'select' && $value !== ''
+                && !in_array($value, $field['options'] ?? [], true)) {
+                $errors['details_' . $field['name']] = 'Choisis une option proposée dans la liste.';
             }
             if ($field['type'] === 'date' && $value !== '' && !$this->isValidDate($value)) {
                 $errors['details_' . $field['name']] = 'Saisis une date valide.';
@@ -346,7 +354,18 @@ class AppointmentController
         $date = $this->input($query, 'date');
         $status = $this->input($query, 'status');
         $serviceIdInput = $this->input($query, 'service_id');
+        $sort = $this->input($query, 'sort');
+        $sortOptions = [
+            'newest' => 'Les plus récentes',
+            'oldest' => 'Les plus anciennes',
+        ];
         $filterErrors = [];
+        if ($sort === '') {
+            $sort = 'newest';
+        } elseif (!array_key_exists($sort, $sortOptions)) {
+            $filterErrors['sort'] = 'Choisis un ordre de tri valide.';
+            $sort = 'newest';
+        }
         $statusOptions = [
             'pending' => 'En attente',
             'accepted' => 'Traité',
@@ -395,7 +414,7 @@ class AppointmentController
         }
 
         $appointments = $this->formatAppointments(
-            $this->appointments->listForAdmin($filterDate, $status, $filterServiceId)
+            $this->appointments->listForAdmin($filterDate, $status, $filterServiceId, $sort)
         );
         $flash = (string) $this->session->get('admin.appointments.flash', '');
         $this->session->delete('admin.appointments.flash');
@@ -406,13 +425,16 @@ class AppointmentController
                 'date' => $date,
                 'status' => $status,
                 'service_id' => $serviceIdInput,
+                'sort' => $sort,
             ],
             'filter_errors' => $filterErrors,
             'status_options' => $statusOptions,
             'service_options' => $serviceOptions,
+            'sort_options' => $sortOptions,
             'filters_applied' => $date !== ''
                 || $status !== ''
                 || $serviceIdInput !== ''
+                || $sort !== 'newest'
                 || $filterErrors !== [],
             'csrf_token' => $this->csrfToken(),
             'success' => $flash,
@@ -629,19 +651,31 @@ class AppointmentController
     }
 
     /**
-     * @return array<int,array{name:string,label:string,type:string,required:bool}>
+     * @return array<int,array{name:string,label:string,type:string,required:bool,options?:array<int,string>}>
      */
     private function serviceFields(string $type): array
     {
         switch ($type) {
             case 'vaccination':
                 return [
-                    ['name' => 'vaccine_requested', 'label' => 'Vaccin souhaité', 'type' => 'text', 'required' => true],
+                    [
+                        'name' => 'vaccine_requested',
+                        'label' => 'Vaccin souhaité',
+                        'type' => 'select',
+                        'required' => true,
+                        'options' => $this->serviceOptions('vaccine'),
+                    ],
                     ['name' => 'last_vaccination_date', 'label' => 'Date du dernier vaccin, si connue', 'type' => 'date', 'required' => false],
                 ];
             case 'grooming':
                 return [
-                    ['name' => 'coat_size', 'label' => 'Taille et type de pelage', 'type' => 'textarea', 'required' => true],
+                    [
+                        'name' => 'coat_size',
+                        'label' => 'Taille et type de pelage',
+                        'type' => 'select',
+                        'required' => true,
+                        'options' => $this->serviceOptions('coat'),
+                    ],
                     ['name' => 'special_needs', 'label' => 'Besoins particuliers', 'type' => 'textarea', 'required' => false],
                 ];
             case 'nutrition':
@@ -687,6 +721,24 @@ class AppointmentController
     private function animalSpeciesOptions(): array
     {
         return ['Chien', 'Chat', 'Lapin', 'Oiseau', 'Rongeur', 'Reptile', 'Autre'];
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    private function serviceOptions(string $type): array
+    {
+        $options = [];
+        foreach ($this->db->fetchAll(
+            'SELECT name FROM service_options
+             WHERE option_type = ? AND is_active = 1
+             ORDER BY sort_order ASC, name ASC',
+            [$type]
+        ) as $row) {
+            $options[] = (string) $this->rowData($row)['name'];
+        }
+
+        return $options;
     }
 
     private function ageYears(?string $birthDate): ?int

@@ -24,13 +24,6 @@
                 <p>{{ service.unit_price|number_format(0, ',', ' ') }} Ar</p>
             </section>
 
-            {% if service.target_animals %}
-                <section class="service-detail-item">
-                    <h2>Animaux concernés</h2>
-                    <p>{{ service.target_animals }}</p>
-                </section>
-            {% endif %}
-
             {% if service.duration_minutes %}
                 <section class="service-detail-item">
                     <h2>Durée estimée</h2>
