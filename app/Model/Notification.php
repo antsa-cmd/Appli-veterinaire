@@ -40,6 +40,14 @@ class Notification extends ActiveRecord
         );
     }
 
+    public function countUnreadForUser(int $userId): int
+    {
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0',
+            [$userId]
+        );
+    }
+
     public function markReadForUser(int $notificationId, int $userId): void
     {
         $this->db->runQuery(

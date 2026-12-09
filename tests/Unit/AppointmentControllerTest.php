@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\AppointmentController;
+use App\Model\Appointment;
+use App\Model\Notification;
 use App\Utils\Config;
 use App\Utils\SqliteDatabaseInitializer;
 use DateTimeImmutable;
@@ -18,6 +20,28 @@ use PHPUnit\Framework\TestCase;
 
 class AppointmentControllerTest extends TestCase
 {
+    public function testNavigationBadgeCountsPendingAppointmentsAndUnreadNotifications(): void
+    {
+        $db = $this->createDatabase();
+        $this->insertAppointment($db, 1, 'pending');
+        $cancelledAppointmentId = $this->insertAppointment($db, 1, 'pending');
+        $this->insertAppointment($db, 1, 'accepted');
+        $db->runQuery(
+            'INSERT INTO appointment_cancellations (appointment_id, user_id) VALUES (?, ?)',
+            [$cancelledAppointmentId, 2]
+        );
+        $db->runQuery(
+            'INSERT INTO notifications (user_id, appointment_id, type, message, is_read)
+             VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)',
+            [2, 1, 'appointment_accepted', 'Accepté', 0, 2, 2, 'appointment_rejected', 'Refusé', 1,
+                3, 3, 'appointment_accepted', 'Autre client', 0]
+        );
+
+        self::assertSame(1, (new Appointment($db))->countPendingForAdmin());
+        self::assertSame(1, (new Notification($db))->countUnreadForUser(2));
+        self::assertSame(1, (new Notification($db))->countUnreadForUser(3));
+    }
+
     public function testBookingCreatesCustomerLinkAndPendingAppointment(): void
     {
         $db = $this->createDatabase();

@@ -111,6 +111,18 @@ class Appointment extends ActiveRecord
         });
     }
 
+    public function countPendingForAdmin(): int
+    {
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM appointments a
+             WHERE a.status = \'pending\'
+               AND NOT EXISTS (
+                   SELECT 1 FROM appointment_cancellations ac
+                   WHERE ac.appointment_id = a.id
+               )'
+        );
+    }
+
     /**
      * @return array<int,Collection|array<string,mixed>>
      */

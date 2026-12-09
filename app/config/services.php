@@ -17,6 +17,8 @@
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\SqliteDatabaseInitializer;
+use App\Model\Appointment;
+use App\Model\Notification;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -121,6 +123,23 @@ $twig->addGlobal('auth_csrf_token', $session->get('auth.csrf_token'));
 $authFlash = (string) $session->get('auth.flash', '');
 $session->delete('auth.flash');
 $twig->addGlobal('auth_flash', $authFlash);
+$navBadgeCount = 0;
+$navBadgeLabel = '';
+$authUser = $session->get('auth.user');
+if ($db instanceof SimplePdo && is_array($authUser)) {
+    $userId = $authUser['id'] ?? null;
+    if (is_int($userId) && $userId > 0) {
+        if (($authUser['role'] ?? null) === 'admin') {
+            $navBadgeCount = (new Appointment($db))->countPendingForAdmin();
+            $navBadgeLabel = 'rendez-vous à traiter';
+        } else {
+            $navBadgeCount = (new Notification($db))->countUnreadForUser($userId);
+            $navBadgeLabel = 'notifications non lues';
+        }
+    }
+}
+$twig->addGlobal('nav_badge_count', $navBadgeCount);
+$twig->addGlobal('nav_badge_label', $navBadgeLabel);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

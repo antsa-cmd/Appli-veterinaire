@@ -92,6 +92,7 @@
 }
 
 .site-menu-toggle {
+    position: relative;
     gap: 5px;
 }
 
@@ -113,6 +114,33 @@
     border-radius: 2px;
     background: currentColor;
     transition: transform 200ms ease, opacity 160ms ease;
+}
+
+.site-menu-toggle__badge,
+.site-menu__badge {
+    display: inline-grid;
+    min-width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-items: center;
+    padding: 0 5px;
+    border: 2px solid #183f3b;
+    border-radius: 999px;
+    color: #fff;
+    background: #d33f49;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.site-menu-toggle__badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+}
+
+.site-menu__badge {
+    margin-left: auto;
 }
 
 .site-menu-toggle[aria-expanded="true"] .site-menu-toggle__line:first-child {
