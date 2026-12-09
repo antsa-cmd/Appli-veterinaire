@@ -1,0 +1,52 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un produit — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <a href="{{ base_url }}admin/products" class="muted">← Retour à la gestion des produits</a>
+        
+        <h1>Ajouter un produit</h1>
+
+        <form method="post" action="{{ base_url }}admin/products/create">
+            <div style="margin-bottom: 1rem;">
+                <label for="name" style="display: block; margin-bottom: 0.5rem;">Nom du produit *</label>
+                <input type="text" id="name" name="name" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);">
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label for="description" style="display: block; margin-bottom: 0.5rem;">Description</label>
+                <textarea id="description" name="description" rows="4" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);"></textarea>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label for="target_animals" style="display: block; margin-bottom: 0.5rem;">Animaux concernés</label>
+                <input type="text" id="target_animals" name="target_animals" placeholder="Ex: Chiens, Chats..." style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);">
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label for="sku" style="display: block; margin-bottom: 0.5rem;">Référence (SKU)</label>
+                <input type="text" id="sku" name="sku" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);">
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label for="unit_price" style="display: block; margin-bottom: 0.5rem;">Prix unitaire (€) *</label>
+                <input type="number" id="unit_price" name="unit_price" step="0.01" min="0" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);">
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label for="stock_quantity" style="display: block; margin-bottom: 0.5rem;">Quantité en stock *</label>
+                <input type="number" id="stock_quantity" name="stock_quantity" min="0" required style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);">
+            </div>
+
+            <button type="submit" class="primary-button">Créer le produit</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

@@ -79,4 +79,52 @@ class Product extends ActiveRecord
         /** @var array<int,Product> $services */
         return $services;
     }
+
+    /**
+     * @return array<int,Product>
+     */
+    public function listActiveProducts(): array
+    {
+        $products = (new self($this->db))
+            ->eq('item_type', 'product')
+            ->eq('is_active', 1)
+            ->orderByColumn('name', 'ASC')
+            ->findAll();
+        /** @var array<int,Product> $products */
+        return $products;
+    }
+
+    /**
+     * @return array<int,Product>
+     */
+    public function listAllProducts(): array
+    {
+        $products = (new self($this->db))
+            ->eq('item_type', 'product')
+            ->orderByColumn('name', 'ASC')
+            ->findAll();
+        /** @var array<int,Product> $products */
+        return $products;
+    }
+
+    public function findActiveProductById(int $productId): ?self
+    {
+        $product = new self($this->db);
+        $product->eq('item_type', 'product')
+            ->eq('is_active', 1)
+            ->eq('id', $productId)
+            ->find();
+
+        return $product->isHydrated() ? $product : null;
+    }
+
+    public function findProductById(int $productId): ?self
+    {
+        $product = new self($this->db);
+        $product->eq('item_type', 'product')
+            ->eq('id', $productId)
+            ->find();
+
+        return $product->isHydrated() ? $product : null;
+    }
 }

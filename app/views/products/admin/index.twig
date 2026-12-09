@@ -1,0 +1,62 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Gestion des produits — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <h1>Gestion des produits</h1>
+        <p>Administrer tous les produits de la clinique.</p>
+
+        <a href="{{ base_url }}admin/products/create" class="primary-button">Ajouter un produit</a>
+
+        {% if products is empty %}
+            <p class="muted">Aucun produit n’est enregistré.</p>
+        {% else %}
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                <thead>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <th style="text-align: left; padding: 0.75rem;">Nom</th>
+                        <th style="text-align: left; padding: 0.75rem;">Prix</th>
+                        <th style="text-align: left; padding: 0.75rem;">Stock</th>
+                        <th style="text-align: left; padding: 0.75rem;">Statut</th>
+                        <th style="text-align: left; padding: 0.75rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.75rem;">
+                                <strong>{{ product.name }}</strong>
+                                {% if product.target_animals %}
+                                    <br><span class="muted">{{ product.target_animals }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 0.75rem;">{{ product.unit_price|number_format(2, ',', ' ') }} €</td>
+                            <td style="padding: 0.75rem;">{{ product.stock_quantity }}</td>
+                            <td style="padding: 0.75rem;">
+                                {% if product.is_active %}
+                                    <span style="color: #22c55e;">Actif</span>
+                                {% else %}
+                                    <span style="color: #ef4444;">Inactif</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 0.75rem;">
+                                <a href="{{ base_url }}admin/products/{{ product.id }}/edit" style="margin-right: 0.5rem;">Modifier</a>
+                                <form method="post" action="{{ base_url }}admin/products/{{ product.id }}/delete" style="display: inline;" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce produit ?');">
+                                    <button type="submit" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 0; text-decoration: underline;">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

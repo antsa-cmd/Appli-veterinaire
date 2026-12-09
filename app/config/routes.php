@@ -16,6 +16,7 @@ use App\Utils\DatabaseFactory;
 use App\Controller\CustomerController;
 use App\Controller\AppointmentController;
 use App\Controller\AnimalController;
+use App\Controller\ProductController;
 use App\Middleware\AdminMiddleware;
 use flight\net\Router;
 
@@ -31,6 +32,9 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/register', [AuthController::class, 'register']);
         $router->get('/services', [ServiceController::class, 'index']);
         $router->get('/services/@id:[0-9]+', [ServiceController::class, 'show']);
+        $router->get('/products', [ProductController::class, 'index']);
+        $router->get('/products/@id:[0-9]+', [ProductController::class, 'show']);
+        $router->post('/products/buy', [ProductController::class, 'buy']);
         $router->get('/appointments/new', [AppointmentController::class, 'newForm']);
         $router->post('/appointments', [AppointmentController::class, 'create']);
         $router->get('/appointments', [AppointmentController::class, 'index']);
@@ -53,6 +57,12 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
             $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
             $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);
+            $router->get('/products', [ProductController::class, 'adminIndex']);
+            $router->get('/products/create', [ProductController::class, 'createForm']);
+            $router->post('/products/create', [ProductController::class, 'create']);
+            $router->get('/products/@id:[0-9]+/edit', [ProductController::class, 'editForm']);
+            $router->post('/products/@id:[0-9]+', [ProductController::class, 'update']);
+            $router->post('/products/@id:[0-9]+/delete', [ProductController::class, 'delete']);
         }, [AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);

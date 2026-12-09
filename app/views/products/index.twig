@@ -1,0 +1,54 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Nos produits — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <h1>Nos produits pour animaux</h1>
+        <p>Découvrez nos produits pour la santé et le bien-être de vos animaux.</p>
+
+        {% if products is empty %}
+            <p class="muted">Aucun produit n’est actuellement disponible.</p>
+        {% else %}
+            <div class="service-grid">
+                {% for product in products %}
+                    <article class="card service-card">
+                        <h2>
+                            <a class="service-title-link" href="{{ base_url }}products/{{ product.id }}">
+                                {{ product.name }}
+                            </a>
+                        </h2>
+
+                        {% if product.description %}
+                            <p>{{ product.description }}</p>
+                        {% endif %}
+
+                        {% if product.target_animals %}
+                            <p class="muted">Pour : {{ product.target_animals }}</p>
+                        {% endif %}
+
+                        <p class="product-price">{{ product.unit_price|number_format(2, ',', ' ') }} €</p>
+
+                        {% if product.stock_quantity > 0 %}
+                            <p class="muted">En stock : {{ product.stock_quantity }}</p>
+                        {% else %}
+                            <p class="muted" style="color: #ef4444;">Rupture de stock</p>
+                        {% endif %}
+
+                        <a class="service-details-link"
+                           href="{{ base_url }}products/{{ product.id }}">
+                            Voir le détail <span aria-hidden="true">→</span>
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

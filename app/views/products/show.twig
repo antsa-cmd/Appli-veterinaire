@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ product.name }} — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <a href="{{ base_url }}products" class="muted">← Retour aux produits</a>
+        
+        <h1>{{ product.name }}</h1>
+
+        {% if product.description %}
+            <p>{{ product.description }}</p>
+        {% endif %}
+
+        {% if product.target_animals %}
+            <p><strong>Pour :</strong> {{ product.target_animals }}</p>
+        {% endif %}
+
+        {% if product.sku %}
+            <p class="muted">Référence : {{ product.sku }}</p>
+        {% endif %}
+
+        <p class="product-price" style="font-size: 1.5rem;">{{ product.unit_price|number_format(2, ',', ' ') }} €</p>
+
+        {% if product.stock_quantity > 0 %}
+            <p class="muted">En stock : {{ product.stock_quantity }} unité{{ product.stock_quantity > 1 ? 's' : '' }}</p>
+        {% else %}
+            <p class="muted" style="color: #ef4444; font-size: 1.2rem;">Rupture de stock</p>
+        {% endif %}
+
+        {% if auth_user and auth_user.role == 'admin' %}
+            <a href="{{ base_url }}admin/products/{{ product.id }}/edit" class="primary-button">Modifier le produit</a>
+        {% elseif not auth_user or auth_user.role != 'admin' %}
+            {% if product.stock_quantity > 0 %}
+                <form method="post" action="{{ base_url }}products/buy">
+                    <label for="quantity">Quantité :</label>
+                    <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}" required>
+                    <input type="hidden" name="id" value="{{ product.id }}">
+                    <button type="submit" class="primary-button">Acheter</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
