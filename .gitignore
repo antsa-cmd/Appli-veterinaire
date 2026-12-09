@@ -5,7 +5,6 @@
 /.runway-creds.json
 /app/config/config.php
 /.env
-/database/*.sqlite
 /comptes-demo.local.md
 /app/cache/*
 !/app/cache/.gitkeep

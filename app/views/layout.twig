@@ -151,6 +151,9 @@
     <main>
         {% block body %}{% endblock %}
     </main>
+    {% if auth_flash %}
+        <div class="session-toast" role="status" aria-live="polite">{{ auth_flash }}</div>
+    {% endif %}
     {% if auth_user %}
         <dialog class="logout-dialog" id="logout-confirm-dialog"
                 aria-labelledby="logout-dialog-title"

@@ -141,6 +141,7 @@ class AuthControllerTest extends TestCase
         self::assertNull($session->get('auth.user'));
         self::assertNull($session->get('auth.csrf_token'));
         self::assertNull($session->get('other.data'));
+        self::assertSame('Vous continuez maintenant en tant que visiteur.', $session->get('auth.flash'));
     }
 
     public function testLogoutRejectsInvalidCsrfToken(): void

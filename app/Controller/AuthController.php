@@ -94,6 +94,7 @@ class AuthController
 
         $this->session->clear();
         $this->session->regenerate(true);
+        $this->session->set('auth.flash', 'Vous continuez maintenant en tant que visiteur.');
 
         $this->app->redirect($this->config->baseUrl());
     }

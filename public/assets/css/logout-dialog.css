@@ -85,6 +85,30 @@
     outline-offset: 3px;
 }
 
+.session-toast {
+    position: fixed;
+    z-index: 1000;
+    right: 16px;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 16px;
+    width: fit-content;
+    max-width: min(520px, calc(100% - 32px));
+    margin: 0 auto;
+    padding: 14px 20px;
+    border: 1px solid #315d52;
+    border-radius: 6px;
+    color: #fff;
+    background: #183f3b;
+    box-shadow: 0 8px 28px rgb(10 25 22 / 24%);
+    text-align: center;
+    animation: session-toast-dismiss 5s ease forwards;
+}
+
+@keyframes session-toast-dismiss {
+    0%, 84% { opacity: 1; visibility: visible; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
 @media (max-width: 480px) {
     .logout-dialog {
         padding: 24px;
