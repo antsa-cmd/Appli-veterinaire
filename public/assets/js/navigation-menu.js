@@ -3,6 +3,7 @@
     const menu = document.querySelector('[data-site-menu]');
     const closeButton = document.querySelector('[data-menu-close]');
     const backdrop = document.querySelector('[data-menu-backdrop]');
+    const interactionToast = document.querySelector('[data-interaction-toast]');
 
     if (!(toggle instanceof HTMLButtonElement)
         || !(menu instanceof HTMLElement)
@@ -57,6 +58,28 @@
     backdrop.addEventListener('click', () => closeMenu());
     menu.querySelectorAll('a[href]').forEach((link) => {
         link.addEventListener('click', () => closeMenu());
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const unavailableAction = event.target.closest('[data-unavailable-message]');
+        if (!(unavailableAction instanceof HTMLElement)) {
+            return;
+        }
+
+        event.preventDefault();
+        if (!(interactionToast instanceof HTMLElement)) {
+            return;
+        }
+
+        interactionToast.textContent = unavailableAction.dataset.unavailableMessage || '';
+        interactionToast.hidden = false;
+        interactionToast.style.animation = 'none';
+        void interactionToast.offsetWidth;
+        interactionToast.style.animation = '';
     });
 
     document.addEventListener('keydown', (event) => {

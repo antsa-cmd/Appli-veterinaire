@@ -53,8 +53,9 @@
             {% endif %}
         </div>
 
-        <a class="primary-button service-contact"
-           href="{{ base_url }}appointments/new?service_id={{ service.id }}">
+          <a class="primary-button service-contact{% if auth_user and auth_user.role == 'admin' %} is-unavailable{% endif %}"
+              href="{{ base_url }}appointments/new?service_id={{ service.id }}"
+              {% if auth_user and auth_user.role == 'admin' %}aria-disabled="true" data-unavailable-message="Cette fonctionnalité est réservée aux comptes clients."{% endif %}>
             Prendre rendez-vous <span aria-hidden="true">→</span>
         </a>
     </section>

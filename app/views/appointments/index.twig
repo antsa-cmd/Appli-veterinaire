@@ -19,7 +19,9 @@
         {% endif %}
         {% if appointments is empty %}
             <p>Tu n’as pas encore de demande de rendez-vous.</p>
-            <a class="primary-button" href="{{ base_url }}appointments/new">Prendre rendez-vous <span aria-hidden="true">→</span></a>
+                <a class="primary-button{% if auth_user and auth_user.role == 'admin' %} is-unavailable{% endif %}"
+                    href="{{ base_url }}appointments/new"
+                    {% if auth_user and auth_user.role == 'admin' %}aria-disabled="true" data-unavailable-message="Cette fonctionnalité est réservée aux comptes clients."{% endif %}>Prendre rendez-vous <span aria-hidden="true">→</span></a>
         {% else %}
             <div class="appointment-list">
                 {% for appointment in appointments %}
@@ -59,7 +61,9 @@
                     </article>
                 {% endfor %}
             </div>
-            <a class="primary-button" href="{{ base_url }}appointments/new">Demander un autre rendez-vous <span aria-hidden="true">→</span></a>
+                <a class="primary-button{% if auth_user and auth_user.role == 'admin' %} is-unavailable{% endif %}"
+                    href="{{ base_url }}appointments/new"
+                    {% if auth_user and auth_user.role == 'admin' %}aria-disabled="true" data-unavailable-message="Cette fonctionnalité est réservée aux comptes clients."{% endif %}>Demander un autre rendez-vous <span aria-hidden="true">→</span></a>
         {% endif %}
     </section>
 </div>

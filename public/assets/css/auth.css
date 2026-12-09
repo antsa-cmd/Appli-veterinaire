@@ -157,6 +157,14 @@ a:hover { color: #28645b; }
 }
 
 .primary-button:hover { background: #24574f; transform: translateY(-1px); }
+.primary-button.is-unavailable,
+.primary-button.is-unavailable:hover {
+    color: #68736e;
+    background: #d7ddd8;
+    cursor: pointer;
+    filter: grayscale(1);
+    transform: none;
+}
 .primary-button:focus-visible, a:focus-visible { outline: 3px solid #88a83e; outline-offset: 3px; }
 .primary-button span { font-size: 20px; line-height: 1; }
 .switch-auth { margin: 25px 0 0; color: var(--muted); font-size: 13px; }
