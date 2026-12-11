@@ -17,6 +17,11 @@ use InvalidArgumentException;
  * @property string $status
  * @property string $payment_status
  * @property float $total_amount
+ * @property int $created_by
+ * @property int|null $animal_id
+ * @property string|null $notes
+ * @property string $created_at
+ * @property string $updated_at
  */
 class Order extends ActiveRecord
 {
@@ -389,5 +394,94 @@ class Order extends ActiveRecord
         }
 
         return (float) $price;
+    }
+
+    /**
+     * Change le statut d'une commande
+     * @param int $orderId
+     * @param string $newStatus (draft, validated, delivered, cancelled)
+     * @return bool
+     */
+    public function updateStatus(int $orderId, string $newStatus): bool
+    {
+        $validStatuses = ['draft', 'validated', 'delivered', 'cancelled'];
+        if (!in_array($newStatus, $validStatuses, true)) {
+            throw new InvalidArgumentException('Statut invalide.');
+        }
+
+        $result = $this->db->runQuery(
+            'UPDATE orders SET status = ?, updated_at = datetime(\'now\') WHERE id = ?',
+            [$newStatus, $orderId]
+        );
+
+        return $result->rowCount() === 1;
+    }
+
+    /**
+     * Annule une commande (statut cancelled)
+     * @param int $orderId
+     * @return bool
+     */
+    public function cancelOrder(int $orderId): bool
+    {
+        return $this->updateStatus($orderId, 'cancelled');
+    }
+
+    /**
+     * Valide une commande (statut validated)
+     * @param int $orderId
+     * @return bool
+     */
+    public function validateOrder(int $orderId): bool
+    {
+        return $this->updateStatus($orderId, 'validated');
+    }
+
+    /**
+     * Marque une commande comme livrée (statut delivered)
+     * @param int $orderId
+     * @return bool
+     */
+    public function deliverOrder(int $orderId): bool
+    {
+        return $this->updateStatus($orderId, 'delivered');
+    }
+
+    /**
+     * Récupère les commandes par statut
+     * @param string $status
+     * @return array<int,Collection|array<string,mixed>>
+     */
+    public function listByStatus(string $status): array
+    {
+        $validStatuses = ['draft', 'validated', 'delivered', 'cancelled'];
+        if (!in_array($status, $validStatuses, true)) {
+            throw new InvalidArgumentException('Statut invalide.');
+        }
+
+        return $this->db->fetchAll(
+            'SELECT o.id, o.order_number, o.order_date, o.status, o.payment_status,
+                    o.total_amount, c.id AS customer_id, c.full_name AS customer_name
+             FROM orders o
+             JOIN customers c ON c.id = o.customer_id
+             WHERE o.status = ?
+             ORDER BY o.order_date DESC, o.id DESC',
+            [$status]
+        );
+    }
+
+    /**
+     * Vérifie si une commande peut être annulée
+     * @param int $orderId
+     * @return bool
+     */
+    public function canBeCancelled(int $orderId): bool
+    {
+        $status = $this->db->fetchField(
+            'SELECT status FROM orders WHERE id = ?',
+            [$orderId]
+        );
+
+        return $status !== false && in_array($status, ['draft', 'validated'], true);
     }
 }

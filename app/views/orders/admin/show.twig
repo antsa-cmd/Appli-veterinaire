@@ -1,0 +1,105 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande {{ order.order_number }} — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <a href="{{ base_url }}admin/orders" class="muted">← Retour aux commandes</a>
+        
+        <h1>Commande {{ order.order_number }}</h1>
+
+        {% if success %}
+            <p style="color: #22c55e; margin-bottom: 1rem;">{{ success }}</p>
+        {% endif %}
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+            <div>
+                <p><strong>Client :</strong> {{ order.customer_name }}</p>
+                <p><strong>Date :</strong> {{ order.order_date }}</p>
+                <p><strong>Total :</strong> {{ order.total_amount|number_format(2, ',', ' ') }} €</p>
+            </div>
+            <div>
+                <p><strong>Statut :</strong>
+                    {% if order.status == 'draft' %}
+                        <span style="color: #8b9bb4;">Brouillon</span>
+                    {% elseif order.status == 'validated' %}
+                        <span style="color: #3d8bfd;">Validée</span>
+                    {% elseif order.status == 'delivered' %}
+                        <span style="color: #22c55e;">Livrée</span>
+                    {% elseif order.status == 'cancelled' %}
+                        <span style="color: #ef4444;">Annulée</span>
+                    {% endif %}
+                </p>
+                <p><strong>Paiement :</strong>
+                    {% if order.payment_status == 'unpaid' %}
+                        <span style="color: #ef4444;">Non payé</span>
+                    {% elseif order.payment_status == 'partial' %}
+                        <span style="color: #f59e0b;">Partiel</span>
+                    {% elseif order.payment_status == 'paid' %}
+                        <span style="color: #22c55e;">Payé</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        {% if order.notes %}
+            <p style="margin-bottom: 1.5rem;"><strong>Notes :</strong> {{ order.notes }}</p>
+        {% endif %}
+
+        <h2>Lignes de commande</h2>
+        {% if lines is empty %}
+            <p class="muted">Aucune ligne de commande.</p>
+        {% else %}
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 1.5rem;">
+                <thead>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <th style="text-align: left; padding: 0.5rem;">Produit</th>
+                        <th style="text-align: right; padding: 0.5rem;">Quantité</th>
+                        <th style="text-align: right; padding: 0.5rem;">Prix unitaire</th>
+                        <th style="text-align: right; padding: 0.5rem;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.5rem;">{{ line.product_name }}</td>
+                            <td style="padding: 0.5rem; text-align: right;">{{ line.quantity }}</td>
+                            <td style="padding: 0.5rem; text-align: right;">{{ line.unit_price|number_format(2, ',', ' ') }} €</td>
+                            <td style="padding: 0.5rem; text-align: right;">{{ line.line_total|number_format(2, ',', ' ') }} €</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
+            <h2>Actions</h2>
+            
+            <form method="post" action="{{ base_url }}admin/orders/{{ order.id }}/status" style="margin-bottom: 1rem;">
+                <label for="status">Changer le statut :</label>
+                <select id="status" name="status" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);">
+                    <option value="draft" {% if order.status == 'draft' %}selected{% endif %}>Brouillon</option>
+                    <option value="validated" {% if order.status == 'validated' %}selected{% endif %}>Validée</option>
+                    <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>Livrée</option>
+                    <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>Annulée</option>
+                </select>
+                <button type="submit" class="primary-button">Mettre à jour</button>
+            </form>
+
+            {% if can_cancel %}
+                <form method="post" action="{{ base_url }}admin/orders/{{ order.id }}/cancel" onsubmit="return confirm('Êtes-vous sûr de vouloir annuler cette commande ?');" style="display: inline;">
+                    <button type="submit" style="background: #ef4444; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">Annuler la commande</button>
+                </form>
+            {% else %}
+                <p class="muted">Cette commande ne peut plus être annulée.</p>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Gestion des commandes — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content">
+    <section class="card">
+        <h1>Gestion des commandes</h1>
+        <p>Administrer toutes les commandes de la clinique.</p>
+
+        <div style="margin-bottom: 1rem;">
+            <strong>Filtrer par statut :</strong>
+            <a href="{{ base_url }}admin/orders" {% if status_filter == '' %}style="font-weight: bold; color: var(--text);"{% endif %}>Toutes</a>
+            <a href="{{ base_url }}admin/orders?status=draft" {% if status_filter == 'draft' %}style="font-weight: bold; color: var(--text);"{% endif %}>Brouillon</a>
+            <a href="{{ base_url }}admin/orders?status=validated" {% if status_filter == 'validated' %}style="font-weight: bold; color: var(--text);"{% endif %}>Validées</a>
+            <a href="{{ base_url }}admin/orders?status=delivered" {% if status_filter == 'delivered' %}style="font-weight: bold; color: var(--text);"{% endif %}>Livrées</a>
+            <a href="{{ base_url }}admin/orders?status=cancelled" {% if status_filter == 'cancelled' %}style="font-weight: bold; color: var(--text);"{% endif %}>Annulées</a>
+        </div>
+
+        {% if orders is empty %}
+            <p class="muted">Aucune commande n’est enregistrée.</p>
+        {% else %}
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                <thead>
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <th style="text-align: left; padding: 0.75rem;">N° Commande</th>
+                        <th style="text-align: left; padding: 0.75rem;">Client</th>
+                        <th style="text-align: left; padding: 0.75rem;">Date</th>
+                        <th style="text-align: left; padding: 0.75rem;">Statut</th>
+                        <th style="text-align: left; padding: 0.75rem;">Paiement</th>
+                        <th style="text-align: left; padding: 0.75rem;">Total</th>
+                        <th style="text-align: left; padding: 0.75rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.75rem;">
+                                <strong>{{ order.order_number }}</strong>
+                            </td>
+                            <td style="padding: 0.75rem;">{{ order.customer_name }}</td>
+                            <td style="padding: 0.75rem;">{{ order.order_date }}</td>
+                            <td style="padding: 0.75rem;">
+                                {% if order.status == 'draft' %}
+                                    <span style="color: #8b9bb4;">Brouillon</span>
+                                {% elseif order.status == 'validated' %}
+                                    <span style="color: #3d8bfd;">Validée</span>
+                                {% elseif order.status == 'delivered' %}
+                                    <span style="color: #22c55e;">Livrée</span>
+                                {% elseif order.status == 'cancelled' %}
+                                    <span style="color: #ef4444;">Annulée</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 0.75rem;">
+                                {% if order.payment_status == 'unpaid' %}
+                                    <span style="color: #ef4444;">Non payé</span>
+                                {% elseif order.payment_status == 'partial' %}
+                                    <span style="color: #f59e0b;">Partiel</span>
+                                {% elseif order.payment_status == 'paid' %}
+                                    <span style="color: #22c55e;">Payé</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 0.75rem;">{{ order.total_amount|number_format(2, ',', ' ') }} €</td>
+                            <td style="padding: 0.75rem;">
+                                <a href="{{ base_url }}admin/orders/{{ order.id }}">Voir</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

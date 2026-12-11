@@ -166,6 +166,10 @@
                     <svg class="site-menu__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                     <span>Produits</span>
                 </a>
+                <a class="site-menu__link" href="{{ base_url }}admin/orders">
+                    <svg class="site-menu__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    <span>Commandes</span>
+                </a>
                 <a class="site-menu__link" href="{{ base_url }}admin/appointments"
                    {% if nav_badge_count > 0 %}aria-label="Rendez-vous à traiter, {{ nav_badge_count }} demande{% if nav_badge_count > 1 %}s{% endif %}"{% endif %}>
                     <svg class="site-menu__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h4m-3 4 2 2 4-4"/></svg>

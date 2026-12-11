@@ -317,4 +317,101 @@ class OrderController
             && $submittedToken !== ''
             && hash_equals($storedToken, $submittedToken);
     }
+
+    /**
+     * Liste des commandes pour l'admin/gestionnaire
+     */
+    public function adminIndex(): void
+    {
+        $statusFilter = $this->app->request()->query->status ?? '';
+        
+        if ($statusFilter !== '' && in_array($statusFilter, ['draft', 'validated', 'delivered', 'cancelled'], true)) {
+            $orders = $this->orders->listByStatus($statusFilter);
+        } else {
+            $orders = $this->orders->listAllForAdmin();
+        }
+
+        $this->app->render('orders/admin/index', [
+            'orders' => $orders,
+            'status_filter' => $statusFilter,
+        ]);
+    }
+
+    /**
+     * Détail d'une commande avec client et lignes
+     * @param string|int $id
+     */
+    public function adminShow($id): void
+    {
+        $orderId = $this->positiveInteger($id) ?? 0;
+        $order = $this->orders->findForAdmin($orderId);
+        
+        if ($order === null) {
+            $this->app->halt(404, 'Commande introuvable.');
+            return;
+        }
+
+        $lines = $this->orders->listLines($orderId);
+        $canCancel = $this->orders->canBeCancelled($orderId);
+
+        $success = (string) $this->session->get('admin.orders.flash', '');
+        $this->session->delete('admin.orders.flash');
+
+        $this->app->render('orders/admin/show', [
+            'order' => $order,
+            'lines' => $lines,
+            'can_cancel' => $canCancel,
+            'success' => $success,
+        ]);
+    }
+
+    /**
+     * Annulation d'une commande par le gestionnaire
+     * @param string|int $id
+     */
+    public function cancel($id): void
+    {
+        $orderId = $this->positiveInteger($id) ?? 0;
+        
+        if (!$this->orders->canBeCancelled($orderId)) {
+            $this->session->set('admin.orders.flash', 'Cette commande ne peut pas être annulée.');
+            $this->app->redirect($this->config->baseUrl() . 'admin/orders/' . $orderId);
+            return;
+        }
+
+        try {
+            $this->orders->cancelOrder($orderId);
+            $this->session->set('admin.orders.flash', 'La commande a été annulée avec succès.');
+        } catch (InvalidArgumentException $e) {
+            $this->session->set('admin.orders.flash', 'Erreur lors de l\'annulation : ' . $e->getMessage());
+        }
+
+        $this->app->redirect($this->config->baseUrl() . 'admin/orders/' . $orderId);
+    }
+
+    /**
+     * Changement de statut d'une commande
+     * @param string|int $id
+     */
+    public function updateStatus($id): void
+    {
+        $orderId = $this->positiveInteger($id) ?? 0;
+        $newStatus = trim($this->app->request()->data->status ?? '');
+        
+        $validStatuses = ['draft', 'validated', 'delivered', 'cancelled'];
+        if (!in_array($newStatus, $validStatuses, true)) {
+            $this->session->set('admin.orders.flash', 'Statut invalide.');
+            $this->app->redirect($this->config->baseUrl() . 'admin/orders/' . $orderId);
+            return;
+        }
+
+        try {
+            $this->orders->updateStatus($orderId, $newStatus);
+            $this->session->set('admin.orders.flash', 'Le statut de la commande a été mis à jour.');
+        } catch (InvalidArgumentException $e) {
+            $this->session->set('admin.orders.flash', 'Erreur lors de la mise à jour : ' . $e->getMessage());
+        }
+
+        $this->app->redirect($this->config->baseUrl() . 'admin/orders/' . $orderId);
+    }
 }

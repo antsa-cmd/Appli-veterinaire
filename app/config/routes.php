@@ -70,10 +70,12 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
             $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
             $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);
-            $router->get('/orders', [OrderController::class, 'index']);
+            $router->get('/orders', [OrderController::class, 'adminIndex']);
+            $router->get('/orders/@id:[0-9]+', [OrderController::class, 'adminShow']);
+            $router->post('/orders/@id:[0-9]+/cancel', [OrderController::class, 'cancel']);
+            $router->post('/orders/@id:[0-9]+/status', [OrderController::class, 'updateStatus']);
             $router->get('/orders/new', [OrderController::class, 'createForm']);
             $router->post('/orders/create', [OrderController::class, 'create']);
-            $router->get('/orders/@id:[0-9]+', [OrderController::class, 'show']);
             $router->post('/orders/@id:[0-9]+/lines', [OrderController::class, 'updateLines']);
             $router->get('/audit-log', [AdminAuditController::class, 'index']);
             $router->get('/products', [ProductController::class, 'adminIndex']);
