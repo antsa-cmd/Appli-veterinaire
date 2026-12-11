@@ -233,6 +233,15 @@
     margin: 0;
 }
 
+.site-menu__section-label {
+    margin: 14px 14px 0;
+    color: #b7c8bd;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
 .site-menu__close {
     width: 42px;
     height: 42px;
@@ -292,6 +301,11 @@
     color: #fff;
     background: #24574f;
     text-decoration: none;
+}
+
+.site-menu__link--audit {
+    border-color: rgba(167, 201, 87, 0.42);
+    background: rgba(167, 201, 87, 0.1);
 }
 
 .site-menu__link--unavailable,

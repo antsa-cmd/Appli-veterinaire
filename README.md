@@ -1,301 +1,150 @@
-# Flight PHP Skeleton
+# VetCare — application de clinique vétérinaire
 
-Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
+VetCare est une application web de démonstration pour une clinique vétérinaire. Elle permet de consulter les services et les produits, de demander des rendez-vous et, avec un compte administrateur, de suivre les dossiers et les demandes.
 
-This repository is what you get from:
+Ce guide explique comment installer et lancer le projet, quels comptes utiliser pour la correction et comment parcourir les fonctionnalités. Les données et adresses `*.test` sont fictives : l’application est destinée à une démonstration locale, pas à la gestion réelle d’une clinique.
 
-```bash
-composer create-project flightphp/skeleton cool-project-name
-```
+## Prérequis
 
-It is built so **you can write every line yourself**, following one clear application pattern, and so **AI coding tools succeed** when you choose to use them. Same codebase either way.
+- PHP (PHP 8.1 ou plus récent est conseillé), avec **PDO** et **PDO SQLite** activés.
+- [Composer](https://getcomposer.org/) 2.
+- Un navigateur web récent.
+- Facultatif : le programme en ligne de commande `sqlite3` pour charger le jeu additionnel de rendez-vous.
 
----
+L’application utilise SQLite par défaut. Aucun serveur MySQL ni service de courriel n’est nécessaire pour la démonstration.
 
-## Who this is for
+## Installation locale
 
-| You… | Start here |
-|------|------------|
-| Want to code the app yourself | [Quick start](#quick-start) → [How you work day to day](#how-you-work-day-to-day) → [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-| Use any AI coding agent | Same as above, then [AI-assisted development](#ai-assisted-development), root **`AGENTS.md`**, and **`SECURITY.md`** |
-| Are comparing to older Flight demos | [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-
-Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. This skeleton’s job is a **default application layout** (folders, DI, config, views, models) so you are not inventing structure on day one.
-
----
-
-## Requirements
-
-- PHP 8.1+ recommended (app code stays careful about syntax; some deps such as Runway 1.x need 8.2+)
-- Composer
-- `ext-json`, `ext-pdo` (`pdo_sqlite` for the default database)
-
----
-
-## Create a project
+Depuis un terminal, à la racine du dépôt :
 
 ```bash
-composer create-project flightphp/skeleton cool-project-name
-cd cool-project-name
+composer install
+cp .env.example .env
+cp app/config/config_sample.php app/config/config.php
+mkdir -p app/cache/twig app/log
 ```
 
-That step copies `config_sample.php` → `config.php`, `.env.example` → `.env` (when present), creates cache/log dirs, and writes `.runway-config.json` if needed.
+Les fichiers `.env` et `app/config/config.php` sont des fichiers locaux ignorés par Git. Ne remplacez pas leur contenu s’ils contiennent déjà votre configuration.
 
----
+Pour obtenir une base de démonstration neuve, ouvrez `.env` et vérifiez ces valeurs :
 
-## Quick start
+```dotenv
+APP_ENV=development
+APP_DEBUG=true
+DB_DRIVER=sqlite
+DB_SQLITE_PATH=database-demo.sqlite
+```
+
+`database-demo.sqlite` est un exemple de nom de fichier local; vous pouvez choisir un autre chemin SQLite accessible en écriture. Au premier démarrage, si cette base ne contient pas encore la table `users`, l’application crée le schéma et charge automatiquement `database/schema.sql` et `database/seed.sql`. Les données de démonstration ne sont chargées qu’une seule fois, à la création d’une base, et uniquement en environnement `development`.
+
+> Si vous utilisez une base SQLite déjà initialisée, l’application ne réimporte pas les comptes de démonstration. Pour repartir sur une base vierge, configurez un nouveau chemin dans `DB_SQLITE_PATH`. Conservez une copie de toute base qui contient des données à garder.
+
+## Lancement
+
+À la racine du projet, démarrez le serveur PHP avec le contrôleur de routage de l’application :
 
 ```bash
-# Optional: edit .env or app/config/config.php
-composer start
-# → http://localhost:8000
-
-# A new SQLite database is initialized automatically on first startup.
-# In development, database/seed.sql also loads demo data.
-# Create the sample posts table separately:
-php runway migrate
-# → http://localhost:8000/posts
-# → http://localhost:8000/api/posts
+php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
-The demo seed is not loaded in production. Existing databases are preserved;
-the automatic schema and seed initialization only runs when the `users` table
-does not exist.
+Ouvrez ensuite [http://127.0.0.1:8000](http://127.0.0.1:8000). Gardez le terminal ouvert pendant l’utilisation; `Ctrl+C` arrête le serveur.
 
-### Account security features
+## Comptes de démonstration
 
-Run `php runway migrate` to apply pending account-security migrations. The
-application includes email-verification and password-reset token flows, plus
-an administrator-only audit log at `/admin/audit-log`. Tokens are stored as
-SHA-256 hashes, expire, and can only be used once.
+Les trois comptes sont créés par `database/seed.sql`. Ils partagent le mot de passe suivant :
 
-Email delivery is intentionally not configured in this project yet. In
-development, password-reset requests for existing accounts show a simulation
-link directly on the page; this link is never exposed outside development.
-Verification links still require a real email sender. Keep
-`auth.require_email_verification` disabled until that sender is configured.
+**Mot de passe : `VetCare123!`**
 
-### Docker
+| Compte | Adresse de connexion | Rôle dans l’application |
+|---|---|---|
+| Administrateur | `admin@vetcare.test` | `admin` |
+| Employé | `employe@vetcare.test` | `user` |
+| Gestionnaire | `gestionnaire@vetcare.test` | `manager` |
+
+Connectez-vous depuis **Connexion**. Le compte administrateur donne accès aux pages d’administration. Les comptes Employé et Gestionnaire sont des comptes non-administrateurs : ils peuvent utiliser les parcours destinés aux clients, mais le rôle `manager` ne donne pas accès à `/admin`.
+
+Ces comptes et mots de passe sont réservés aux essais locaux. Ne les réutilisez pas dans un environnement public ou en production.
+
+## Parcours de démonstration conseillé
+
+### 1. Découvrir l’application comme visiteur
+
+- Depuis l’accueil, consultez les horaires et les coordonnées de la clinique.
+- Ouvrez **Services** pour voir les prestations disponibles et leur détail.
+- Ouvrez **Produits** pour parcourir le catalogue.
+- Les pages de services et le catalogue sont consultables sans connexion.
+
+### 2. Demander un rendez-vous comme client
+
+1. Connectez-vous avec le compte Employé ou Gestionnaire, ou créez un compte depuis **Inscription**.
+2. Dans le menu, choisissez **Prendre rendez-vous**, puis un service.
+3. Renseignez les informations demandées sur le client, l’animal et la date souhaitée. Un animal déjà enregistré peut être sélectionné.
+4. Pour une vaccination, choisissez un vaccin dans la liste; pour un toilettage, choisissez le type de pelage.
+5. Envoyez la demande. Elle reste en attente jusqu’à ce que la clinique l’accepte ou la refuse.
+6. Consultez **Mes rendez-vous** et **Notifications** pour suivre son état et les décisions de la clinique.
+
+Les formulaires de service demandent les informations propres à la prestation. Ils ne présentent pas de liste d’« animaux concernés » issue de la fiche du service.
+
+### 3. Traiter les demandes comme administrateur
+
+1. Déconnectez-vous, puis connectez-vous avec `admin@vetcare.test`.
+2. Ouvrez **Rendez-vous à traiter** dans le menu.
+3. Consultez une demande et acceptez-la ou refusez-la. Les demandes les plus récentes peuvent être affichées en premier; l’ordre peut aussi être inversé.
+4. Ouvrez **Clients** ou **Animaux** pour consulter les dossiers et les rendez-vous associés.
+5. Ouvrez **Produits** dans le menu d’administration pour ajouter, modifier ou supprimer les produits du catalogue.
+6. Ouvrez **Journal des actions** pour examiner les événements sensibles enregistrés par l’application.
+
+### 4. Tester les fonctions de compte
+
+- **Inscription :** crée un compte local avec un mot de passe d’au moins 12 caractères.
+- **Mot de passe oublié :** depuis la page de connexion, ouvrez le lien de récupération et saisissez une adresse de compte actif.
+- En environnement `development`, aucun courriel n’est envoyé. Pour un compte existant, la page affiche un **lien de réinitialisation simulé**. Il est valable une heure et ne peut être utilisé qu’une seule fois. L’affichage de ce lien indique qu’un compte actif correspond à l’adresse saisie.
+- Le lien simulé n’est pas affiché en production. La réponse de production reste générique.
+- La vérification d’adresse e-mail est facultative par défaut. Un jeton de vérification est créé à l’inscription, mais aucun lien n’est envoyé tant qu’un expéditeur réel n’est pas configuré.
+
+## Envoi des courriels
+
+**L’envoi réel de courriels n’est pas configuré dans ce projet.** Il n’y a ni serveur SMTP, ni service transactionnel, ni bibliothèque d’envoi à paramétrer. Les adresses `vetcare.test` et `example.test` sont fictives et ne peuvent pas recevoir de messages.
+
+Pour la démonstration de récupération de mot de passe, utilisez le lien simulé affiché en environnement `development`, comme décrit ci-dessus. Pour activer un jour la vérification d’adresse ou l’envoi de liens en production, il faudra intégrer un fournisseur de courriels et configurer ses secrets hors du dépôt avant d’activer `auth.require_email_verification`.
+
+## Données de démonstration supplémentaires
+
+Le seed initial contient déjà des utilisateurs, des clients, des animaux, des produits, des services et des commandes d’exemple. Un jeu distinct de demandes de rendez-vous fictives est disponible dans `database/demo-appointments.sql`. Après avoir démarré une première fois l’application pour créer le schéma, vous pouvez l’importer dans la base utilisée :
 
 ```bash
-docker compose up -d
-# → http://localhost:8080
+sqlite3 database-demo.sqlite < database/demo-appointments.sql
 ```
 
-### Vagrant
+Si vous avez choisi un autre chemin dans `DB_SQLITE_PATH`, remplacez `database-demo.sqlite` par ce chemin. Ce script ajoute ou actualise des données fictives; ne l’exécutez pas sur une base contenant des données que vous souhaitez préserver.
+
+## Fonctionnalités et limites de la démonstration
+
+- **Services :** consultation publique des prestations; les options de vaccin et de pelage proviennent des données de la base.
+- **Rendez-vous :** demande par un compte non-administrateur, traitement par un administrateur, suivi par le client et notifications internes.
+- **Dossiers :** consultation administrative des clients, des animaux et de l’historique associé.
+- **Produits :** catalogue public et gestion administrative du catalogue. L’action d’achat du catalogue est une simulation qui modifie le stock; elle ne traite aucun paiement réel.
+- **Journal :** consultation par l’administrateur des actions sensibles suivies par l’application.
+- **Courriels :** aucun message n’est envoyé; les notifications disponibles sont internes à l’application.
+
+## Tests et analyse statique
+
+Depuis la racine du dépôt :
 
 ```bash
-vagrant up
-# → http://localhost:8000
+composer test
+composer analyse
 ```
 
----
+Ou exécutez les deux vérifications dans l’ordre :
 
-## Project structure
-
-```
-project-root/
-├── README.md             # You are here (humans first)
-├── AGENTS.md             # Root AI instructions (source of truth)
-├── SECURITY.md           # Security policy (secrets, headers, reporting)
-├── .env.example          # Documented env overlays (secrets / deploy)
-├── public/index.php      # Web entry only
-├── app/
-│   ├── config/           # bootstrap, routes, services + AGENTS.md
-│   ├── Utils/            # Config, Env, DatabaseFactory + AGENTS.md
-│   ├── Controller/       # App\Controller\* + AGENTS.md
-│   ├── Middleware/       # App\Middleware\* + AGENTS.md
-│   ├── Model/            # App\Model\* + AGENTS.md
-│   ├── commands/         # Runway CLI + AGENTS.md
-│   ├── views/            # Twig + AGENTS.md
-│   ├── cache/
-│   └── log/
-├── migrations/           # SQL + AGENTS.md
-└── tests/                # PHPUnit + AGENTS.md
+```bash
+composer check
 ```
 
-Namespaces are **`App\…`** (PascalCase folders: `Controller`, not `controllers`). Framework code stays **`flight\…`**.
+## Dépannage
 
----
-
-## How you work day to day
-
-You do not need an AI tool. The loop is:
-
-1. **Route** — add a line in `app/config/routes.php`
-2. **Controller** — class under `app/Controller/` with constructor injection
-3. **View or JSON** — Twig under `app/views/`, or `$this->app->json(...)`
-4. **Database (optional)** — migration in `migrations/`, model under `app/Model/`, inject `SimplePdo`
-
-### Minimal controller
-
-```php
-namespace App\Controller;
-
-use flight\Engine;
-
-class HelloController
-{
-    private $app;
-
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
-
-    public function index(): void
-    {
-        $this->app->render('welcome', [
-            'message' => 'Hello from a controller',
-        ]);
-    }
-}
-```
-
-```php
-// app/config/routes.php
-$router->get('/hello', [HelloController::class, 'index']);
-```
-
-Dice builds the controller and injects the **same** `Engine` instance used at boot (see `app/config/services.php`). That matches Flight’s dependency-injection and unit-testing guidance: prefer `$app` / injected services over the static `Flight::` facade in application classes.
-
-### Configuration
-
-Three layers:
-
-1. **`.env`** — secrets and deploy overrides (`DB_PASSWORD`, `APP_ENV`, Docker)
-2. **`app/config/config.php`** — structured **literal** defaults (safe for `runway config:set`)
-3. **Bootstrap merge** — mapped env keys win when set (`App\Utils\Config::mergeEnv`)
-
-| Task | Where |
-|------|--------|
-| Local defaults / non-secret flags | `config.php` or `php runway config:set …` |
-| Secrets / production | `.env` (gitignored) |
-| Read file config | `php runway config:get` |
-
-Do **not** put `$_ENV[...]` expressions inside `config.php`. Runway rewrites that file as static PHP and would bake resolved values (including secrets) into the file.
-
-Full env→config map: **`AGENTS.md`**.
-
-### Useful commands
-
-| Command | Purpose |
-|---------|---------|
-| `composer start` | PHP built-in server on port 8000 |
-| `composer test` | PHPUnit |
-| `composer analyse` | PHPStan level 8 |
-| `composer check` | PHPUnit + PHPStan |
-| `php runway migrate` | Apply migrations for active driver (`.sql` / `.mysql.sql`) |
-| `php runway --help` | List CLI commands |
-| `php runway config:get` / `config:set` | File config helpers |
-
-Only rely on commands that actually appear in `php runway --help` for your install.
-
-### Appointment booking
-
-Signed-in users can choose a service from **Nos services** or **Prendre rendez-vous**.
-The form asks for animal details, a desired date/time, and service-specific information.
-For a new animal, it asks for a name, age in years, and species; the animal is saved
-under the customer's record and associated with the appointment. Existing clients can
-reuse an animal already on their account or add another one.
-If the account is not linked to a client record yet, the first booking collects contact
-details and creates that link. Admins can manually link an existing client to an active
-user account from **Clients**. Requests are reviewed at `/admin/appointments`; decisions
-appear in the account's **Notifications** page. Clients can cancel their own
-requests while they are still pending; accepted or rejected requests cannot be cancelled.
-Admins can filter appointment requests by desired date, status, and service.
-Admins can open **Voir le dossier** from `/admin/customers` to review the customer's
-contact information, linked account, animals, appointments, and order history.
-The admin-only `/admin/animals` page lists animals together with their owner and links
-back to that customer's dossier.
-
----
-
-## Stack (this skeleton’s defaults)
-
-| Concern | Choice | Why this default |
-|---------|--------|------------------|
-| Framework | [flightphp/core](https://docs.flightphp.com) (`Engine`, `SimplePdo`) | Long-term Flight APIs |
-| DI | [Dice](https://docs.flightphp.com/en/v3/learn/dependency-injection-container) + Engine substitutions | Testable controllers; official DI pattern |
-| Views | [Twig](https://twig.symfony.com/) | Wide ecosystem; `$app->render()` is mapped to Twig |
-| Models | [ActiveRecord](https://docs.flightphp.com/awesome-plugins/active-record) | One model story |
-| DB connection | [`SimplePdo`](https://docs.flightphp.com/en/v3/learn/simple-pdo) | Preferred over deprecated PdoWrapper |
-| Sessions | [flightphp/session](https://docs.flightphp.com/awesome-plugins/session) | Injectable; avoid raw `$_SESSION` |
-| CLI | [Runway](https://docs.flightphp.com/awesome-plugins/runway) | Migrations + scaffolding host |
-| Debugger | Tracy (+ tracy-extensions in dev) | Error UX in development |
-
-These are **deliberate product defaults for the official starter**, not the only way to use Flight. A micro app can still be a single file and `Flight::route()` — that path is documented in core docs / zip installs, not duplicated here.
-
----
-
-## Flight docs ↔ this skeleton
-
-Docs teach the **framework**. The skeleton fixes an **application shape** so copy-paste from tutorials does not fight the tree. When they differ, **prefer this repository’s layout for code you add under `app/`**, and use docs for method names, options, and plugins.
-
-| Topic | Docs often show | This skeleton expects |
-|-------|-----------------|------------------------|
-| Entry / demo style | `Flight::route(...)`, sometimes one-file | `public/index.php` → bootstrap → `routes.php` + controllers |
-| App handle | `Flight::…` static facade | Inject `flight\Engine $app` in controllers/middleware; bootstrap may still call `Flight::app()` |
-| Controllers | Various namespaces / ad hoc classes | `App\Controller\…` → `app/Controller/` |
-| Routing file | Inline in index or mixed | All HTTP routes in `app/config/routes.php` |
-| Views | Built-in PHP views, Latte examples, etc. | **Twig only** under `app/views/`; `$app->render('name', $data)` |
-| Database helper | Older **PdoWrapper** examples still around | **`SimplePdo`** (PdoWrapper is deprecated as of core 3.18) |
-| Models | Raw SQL, or ActiveRecord in plugin docs | ActiveRecord under `App\Model\`; connection is SimplePdo |
-| Config | Arrays, env snippets, register() | Literal `config.php` + `.env` overlay; inject `App\Utils\Config` |
-| DI | Optional / several containers | Dice wired in `services.php` with **Engine substitutions** |
-| Testing | Construct controller with `new Engine()` + mocks | Same idea; see `tests/Unit/` and the [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit-testing) |
-
-**Reading docs without fighting the skeleton**
-
-1. Learn the API from docs (`request()`, `json()`, `route` patterns, middleware `before`, ActiveRecord methods, SimplePdo helpers).
-2. Place new code in this tree (`Controller`, `Middleware`, `Model`, `views`, `routes.php`, `services.php`).
-3. Prefer constructor injection over new static `Flight::` calls inside app classes.
-4. If a doc example uses `Flight::db()` or `Flight::render()`, the equivalent here is usually injected `SimplePdo` / `$this->app->render()` (render is already mapped to Twig).
-
-**Where docs and skeleton already agree**
-
-Flight’s own [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit-testing) steers away from `Flight::` globals toward `Engine` injection and DI — the same stance this skeleton takes for `app/` code. Short facade examples in learn pages remain valid for quick experiments; they are not the house style for this starter.
-
-**Docs site updates**
-
-Install / structure pages on docs.flightphp.com should stay in sync with this README (especially `App\` namespaces and Twig/SimplePdo defaults) whenever the skeleton ships a breaking layout change. Until then, **this README is the source of truth for create-project layout**.
-
----
-
-## AI-assisted development (optional)
-
-Nothing in the runtime requires an AI tool. There is **no create-project question** about which assistant you use.
-
-This repo standardizes on the open **`AGENTS.md`** convention only (no separate Copilot / Cursor / Gemini / Windsurf rule files):
-
-| File | Role |
-|------|------|
-| **[AGENTS.md](AGENTS.md)** | Root rules + **routing table** to scoped files |
-| **`app/**/AGENTS.md`**, **`migrations/AGENTS.md`**, **`tests/AGENTS.md`** | Light, area-specific tips (controllers, Twig, Runway, …) loaded when working in that tree |
-| **[SECURITY.md](SECURITY.md)** | Secrets, headers, XSS/SQL, reporting — keep security deliberate and separate |
-
-If you use an AI assistant:
-
-1. Point it at root **`AGENTS.md`** (and let it follow links to scoped files when editing those folders).
-2. Prefer [docs.flightphp.com](https://docs.flightphp.com) and MCP `https://mcp.flightphp.com/mcp`.
-3. Verify APIs under `vendor/flightphp/core` — do not invent Flight methods.
-4. **Project AGENTS / SECURITY win** over generic training data.
-5. After application-code changes: add/update unit tests and run **`composer check`** (PHPUnit + PHPStan level 8).
-
-Hand-written and AI-generated code should look the same: one controller style, one config path, one view layer.
-
----
-
-## First customization checklist
-
-1. Add a route in `app/config/routes.php`
-2. Add `app/Controller/YourController.php` (constructor injection)
-3. Add a Twig template under `app/views/` **or** return JSON from the controller
-4. For DB: SQL file in `migrations/` (`.sql` for SQLite, `.mysql.sql` for MySQL), `php runway migrate`, model in `app/Model/`, inject `SimplePdo`
-5. After code changes: add/update tests, then run `composer check` (PHPUnit + PHPStan level 8)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- **Les pages internes affichent une erreur 404 :** lancez le serveur avec `public/index.php` comme script de routage, exactement comme dans la commande de lancement ci-dessus.
+- **Les comptes de démonstration ne fonctionnent pas :** vérifiez que `APP_ENV=development` et que `DB_SQLITE_PATH` pointe vers une base neuve. Le seed n’est pas rejoué sur une base déjà initialisée.
+- **La base SQLite ne peut pas être créée :** vérifiez que le chemin choisi existe ou que son dossier est accessible en écriture.
+- **Les liens de récupération ne sont pas envoyés par courriel :** c’est le comportement prévu; l’application n’a pas de service d’envoi configuré. Le lien simulé n’est visible qu’en `development` et pour une adresse correspondant à un compte actif.
