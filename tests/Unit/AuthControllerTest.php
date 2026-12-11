@@ -134,6 +134,30 @@ class AuthControllerTest extends TestCase
         self::assertNull($session->get('auth.redirect_after_login'));
     }
 
+    public function testLoginReturnsToProductAfterPurchaseRedirect(): void
+    {
+        $db = $this->createDatabase();
+        $db->runQuery(
+            'INSERT INTO users (full_name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)',
+            ['Nadia Ravel', 'nadia@example.test', password_hash('motdepasse-demo-12', PASSWORD_DEFAULT), 'user']
+        );
+        $session = new Session(['test_mode' => true]);
+        $session->set('auth.csrf_token', 'valid-token');
+        $session->set('auth.redirect_after_login', 'products/1');
+        $app = $this->createApp([
+            'csrf_token' => 'valid-token',
+            'email' => 'nadia@example.test',
+            'password' => 'motdepasse-demo-12',
+        ]);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/products/1');
+
+        (new AuthController($app, $db, $session, $this->config()))->login();
+
+        self::assertNull($session->get('auth.redirect_after_login'));
+    }
+
     public function testLoginCanRequireVerifiedEmail(): void
     {
         $db = $this->createDatabase();

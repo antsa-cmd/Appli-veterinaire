@@ -303,7 +303,7 @@
     text-decoration: none;
 }
 
-.site-menu__link--audit {
+.site-menu__link--featured {
     border-color: rgba(167, 201, 87, 0.42);
     background: rgba(167, 201, 87, 0.1);
 }

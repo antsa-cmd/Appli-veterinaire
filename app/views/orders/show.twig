@@ -22,6 +22,7 @@
             <div><dt>Client</dt><dd>{{ order.customer_name }}</dd></div>
             <div><dt>Date</dt><dd>{{ order.order_date|date('d/m/Y') }}</dd></div>
             <div><dt>État</dt><dd>{% if order.status == 'pending' %}En attente{% elseif order.status == 'confirmed' %}Confirmée{% elseif order.status == 'completed' %}Terminée{% else %}Annulée{% endif %}</dd></div>
+            <div><dt>Paiement</dt><dd>{% if order.payment_status == 'paid' %}Payé{% elseif order.payment_status == 'partial' %}Partiel{% else %}À régler{% endif %}</dd></div>
             <div><dt>Total</dt><dd class="order-total">{{ order.total_amount|number_format(0, ',', ' ') }} Ar</dd></div>
         </dl>
     </section>

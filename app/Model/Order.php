@@ -41,6 +41,181 @@ class Order extends ActiveRecord
         );
     }
 
+    /** @return array<int,Collection|array<string,mixed>> */
+    public function listForUser(int $userId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT o.id, o.order_number, o.order_date, o.status, o.payment_status, o.total_amount
+             FROM orders o
+             JOIN customer_accounts ca ON ca.customer_id = o.customer_id
+             WHERE ca.user_id = ? ORDER BY o.order_date DESC, o.id DESC',
+            [$userId]
+        );
+    }
+
+    /**
+     * @return array<int,Collection|array<string,mixed>>
+     */
+    public function listAllForAdmin(): array
+    {
+        return $this->db->fetchAll(
+            'SELECT o.id, o.order_number, o.order_date, o.status, o.payment_status,
+                    o.total_amount, c.id AS customer_id, c.full_name AS customer_name
+             FROM orders o
+             JOIN customers c ON c.id = o.customer_id
+             ORDER BY o.order_date DESC, o.id DESC'
+        );
+    }
+
+    public function createPurchaseForUser(
+        int $userId,
+        string $customerName,
+        string $customerEmail,
+        string $orderNumber,
+        int $productId,
+        int $quantity
+    ): int {
+        if ($userId < 1 || $productId < 1 || $quantity < 1) {
+            throw new InvalidArgumentException('Le client, le produit et la quantité doivent être valides.');
+        }
+
+        return $this->db->transaction(function (SimplePdo $db) use (
+            $userId,
+            $customerName,
+            $customerEmail,
+            $orderNumber,
+            $productId,
+            $quantity
+        ): int {
+            $customerId = $db->fetchField(
+                'SELECT customer_id FROM customer_accounts WHERE user_id = ?',
+                [$userId]
+            );
+            if ($customerId === false) {
+                $db->runQuery(
+                    'INSERT INTO customers (full_name, email) VALUES (?, ?)',
+                    [$customerName, $customerEmail]
+                );
+                $customerId = (int) $db->lastInsertId();
+                $db->runQuery(
+                    'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
+                    [$customerId, $userId]
+                );
+            } else {
+                $customerId = (int) $customerId;
+            }
+
+            $unitPrice = $this->activeProductPrice($db, $productId);
+            $stockUpdate = $db->runQuery(
+                'UPDATE products
+                 SET stock_quantity = stock_quantity - ?, updated_at = datetime(\'now\')
+                 WHERE id = ? AND item_type = \'product\' AND is_active = 1
+                   AND stock_quantity >= ?',
+                [$quantity, $productId, $quantity]
+            );
+            if ($stockUpdate->rowCount() !== 1) {
+                throw new InvalidArgumentException('Stock insuffisant ou produit indisponible.');
+            }
+
+            $lineTotal = round($unitPrice * $quantity, 2);
+            $db->runQuery(
+                'INSERT INTO orders
+                    (customer_id, created_by, order_number, total_amount, notes)
+                 VALUES (?, ?, ?, ?, ?)',
+                [
+                    $customerId,
+                    $userId,
+                    $orderNumber,
+                    $lineTotal,
+                    'Achat en ligne à régler à la clinique.',
+                ]
+            );
+            $orderId = (int) $db->lastInsertId();
+            $db->runQuery(
+                'INSERT INTO order_lines (order_id, product_id, quantity, unit_price, line_total)
+                 VALUES (?, ?, ?, ?, ?)',
+                [$orderId, $productId, $quantity, $unitPrice, $lineTotal]
+            );
+
+            return $orderId;
+        });
+    }
+
+    /** @param array<int,array{product_id:int,quantity:int}> $lines */
+    public function checkoutCartForUser(
+        int $userId,
+        string $customerName,
+        string $customerEmail,
+        string $orderNumber,
+        array $lines
+    ): int {
+        if ($userId < 1 || $lines === [] || count($lines) > 20) {
+            throw new InvalidArgumentException('Le panier est vide ou contient trop de produits.');
+        }
+
+        return $this->db->transaction(function (SimplePdo $db) use (
+            $userId,
+            $customerName,
+            $customerEmail,
+            $orderNumber,
+            $lines
+        ): int {
+            $customerId = $db->fetchField(
+                'SELECT customer_id FROM customer_accounts WHERE user_id = ?',
+                [$userId]
+            );
+            if ($customerId === false) {
+                $db->runQuery('INSERT INTO customers (full_name, email) VALUES (?, ?)', [$customerName, $customerEmail]);
+                $customerId = (int) $db->lastInsertId();
+                $db->runQuery(
+                    'INSERT INTO customer_accounts (customer_id, user_id) VALUES (?, ?)',
+                    [$customerId, $userId]
+                );
+            } else {
+                $customerId = (int) $customerId;
+            }
+
+            $preparedLines = [];
+            $total = 0.0;
+            foreach ($lines as $line) {
+                $this->assertValidLine($line);
+                $unitPrice = $this->activeProductPrice($db, $line['product_id']);
+                $stockUpdate = $db->runQuery(
+                    'UPDATE products SET stock_quantity = stock_quantity - ?, updated_at = datetime(\'now\')
+                     WHERE id = ? AND item_type = \'product\' AND is_active = 1 AND stock_quantity >= ?',
+                    [$line['quantity'], $line['product_id'], $line['quantity']]
+                );
+                if ($stockUpdate->rowCount() !== 1) {
+                    throw new InvalidArgumentException('Stock insuffisant pour un produit du panier. Vérifie les quantités.');
+                }
+                $lineTotal = round($unitPrice * $line['quantity'], 2);
+                $preparedLines[] = [
+                    'product_id' => $line['product_id'],
+                    'quantity' => $line['quantity'],
+                    'unit_price' => $unitPrice,
+                    'line_total' => $lineTotal,
+                ];
+                $total += $lineTotal;
+            }
+
+            $db->runQuery(
+                'INSERT INTO orders (customer_id, created_by, order_number, status, payment_status, total_amount, notes)
+                 VALUES (?, ?, ?, \'confirmed\', \'paid\', ?, ?)',
+                [$customerId, $userId, $orderNumber, round($total, 2), 'Paiement en ligne simulé accepté.']
+            );
+            $orderId = (int) $db->lastInsertId();
+            foreach ($preparedLines as $line) {
+                $db->runQuery(
+                    'INSERT INTO order_lines (order_id, product_id, quantity, unit_price, line_total)
+                     VALUES (?, ?, ?, ?, ?)',
+                    [$orderId, $line['product_id'], $line['quantity'], $line['unit_price'], $line['line_total']]
+                );
+            }
+
+            return $orderId;
+        });
+    }
+
     /**
      * @param array<int,array{product_id:int,quantity:int}> $lines
      */

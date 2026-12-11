@@ -101,7 +101,10 @@ class AuthController
         $this->session->delete('auth.redirect_after_login');
         if (
             is_string($redirectAfterLogin)
-            && preg_match('/\Aappointments\/new(?:\?service_id=[1-9][0-9]*)?\z/', $redirectAfterLogin) === 1
+            && preg_match(
+                '/\A(?:appointments\/new(?:\?service_id=[1-9][0-9]*)?|products\/[1-9][0-9]*|cart)\z/',
+                $redirectAfterLogin
+            ) === 1
         ) {
             $this->app->redirect($this->config->baseUrl() . $redirectAfterLogin);
             return;

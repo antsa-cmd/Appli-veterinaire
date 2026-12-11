@@ -14,6 +14,13 @@
         
         <h1>{{ product.name }}</h1>
 
+        {% if purchase_message %}
+            <div class="notice notice-{% if purchase_message.success %}success{% else %}error{% endif %}"
+                 role="{% if purchase_message.success %}status{% else %}alert{% endif %}">
+                {{ purchase_message.message }}
+            </div>
+        {% endif %}
+
         {% if product.description %}
             <p>{{ product.description }}</p>
         {% endif %}
@@ -26,10 +33,11 @@
             <p class="muted">Référence : {{ product.sku }}</p>
         {% endif %}
 
-        <p class="product-price" style="font-size: 1.5rem;">{{ product.unit_price|number_format(2, ',', ' ') }} €</p>
+        <p class="product-price" style="font-size: 1.5rem;">{{ product.unit_price|number_format(0, ',', ' ') }} Ar</p>
 
         {% if product.stock_quantity > 0 %}
             <p class="muted">En stock : {{ product.stock_quantity }} unité{{ product.stock_quantity > 1 ? 's' : '' }}</p>
+            <p class="muted">Ajoute au panier, vérifie ta commande, puis simule le paiement en ligne.</p>
         {% else %}
             <p class="muted" style="color: #ef4444; font-size: 1.2rem;">Rupture de stock</p>
         {% endif %}
@@ -39,13 +47,15 @@
         {% elseif not auth_user or auth_user.role != 'admin' %}
             {% if product.stock_quantity > 0 %}
                 <form method="post" action="{{ base_url }}products/buy">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <label for="quantity">Quantité :</label>
                     <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}" required>
                     <input type="hidden" name="id" value="{{ product.id }}">
-                    <button type="submit" class="primary-button">Acheter</button>
+                    <button type="submit" class="primary-button">Ajouter au panier</button>
                 </form>
             {% endif %}
         {% endif %}
     </section>
+    <p><a href="{{ base_url }}cart">Voir mon panier</a></p>
 </div>
 {% endblock %}

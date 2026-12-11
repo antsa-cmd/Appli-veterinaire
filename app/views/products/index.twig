@@ -13,6 +13,13 @@
         <h1>Nos produits pour animaux</h1>
         <p>Découvrez nos produits pour la santé et le bien-être de vos animaux.</p>
 
+        {% if purchase_message %}
+            <div class="notice notice-{% if purchase_message.success %}success{% else %}error{% endif %}"
+                 role="{% if purchase_message.success %}status{% else %}alert{% endif %}">
+                {{ purchase_message.message }}
+            </div>
+        {% endif %}
+
         {% if products is empty %}
             <p class="muted">Aucun produit n’est actuellement disponible.</p>
         {% else %}
@@ -33,7 +40,7 @@
                             <p class="muted">Pour : {{ product.target_animals }}</p>
                         {% endif %}
 
-                        <p class="product-price">{{ product.unit_price|number_format(2, ',', ' ') }} €</p>
+                        <p class="product-price">{{ product.unit_price|number_format(0, ',', ' ') }} Ar</p>
 
                         {% if product.stock_quantity > 0 %}
                             <p class="muted">En stock : {{ product.stock_quantity }}</p>

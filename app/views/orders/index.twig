@@ -1,0 +1,59 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Historique des achats — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/orders.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content order-page">
+    <section class="card">
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Historique des achats</h1>
+        <p>Consulte les commandes enregistrées et ouvre une commande pour voir ses détails.</p>
+
+        {% if orders is empty %}
+            <p class="muted">Aucune commande n’est enregistrée.</p>
+        {% else %}
+            <div class="order-lines-scroll">
+                <table class="order-lines-table">
+                    <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Date</th>
+                            <th>Client</th>
+                            <th>État</th>
+                            <th>Paiement</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <td><a href="{{ base_url }}admin/orders/{{ order.id }}">{{ order.order_number }}</a></td>
+                                <td>{{ order.order_date|date('d/m/Y') }}</td>
+                                <td><a href="{{ base_url }}admin/customers/{{ order.customer_id }}">{{ order.customer_name }}</a></td>
+                                <td>
+                                    {% if order.status == 'pending' %}En attente
+                                    {% elseif order.status == 'confirmed' %}Confirmée
+                                    {% elseif order.status == 'completed' %}Terminée
+                                    {% else %}Annulée{% endif %}
+                                </td>
+                                <td>
+                                    {% if order.payment_status == 'paid' %}Payé
+                                    {% elseif order.payment_status == 'partial' %}Partiel
+                                    {% else %}Non payé{% endif %}
+                                </td>
+                                <td>{{ order.total_amount|number_format(0, ',', ' ') }} Ar</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

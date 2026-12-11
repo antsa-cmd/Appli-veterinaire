@@ -92,7 +92,7 @@ Les formulaires de service demandent les informations propres à la prestation. 
 3. Consultez une demande et acceptez-la ou refusez-la. Les demandes les plus récentes peuvent être affichées en premier; l’ordre peut aussi être inversé.
 4. Ouvrez **Clients** ou **Animaux** pour consulter les dossiers et les rendez-vous associés.
 5. Ouvrez **Produits** dans le menu d’administration pour ajouter, modifier ou supprimer les produits du catalogue.
-6. Ouvrez **Journal des actions** pour examiner les événements sensibles enregistrés par l’application.
+6. Ouvrez **Historique des achats** pour consulter les commandes et accéder à leurs détails. **Journal des actions sensibles** donne accès aux événements suivis par l’application.
 
 ### 4. Tester les fonctions de compte
 
@@ -123,7 +123,7 @@ Si vous avez choisi un autre chemin dans `DB_SQLITE_PATH`, remplacez `database-d
 - **Services :** consultation publique des prestations; les options de vaccin et de pelage proviennent des données de la base.
 - **Rendez-vous :** demande par un compte non-administrateur, traitement par un administrateur, suivi par le client et notifications internes.
 - **Dossiers :** consultation administrative des clients, des animaux et de l’historique associé.
-- **Produits :** catalogue public et gestion administrative du catalogue. L’action d’achat du catalogue est une simulation qui modifie le stock; elle ne traite aucun paiement réel.
+- **Produits :** catalogue public et gestion administrative du catalogue. Un client connecté peut commander une quantité disponible; la commande est ajoutée à son dossier et à l’historique administrateur, puis le stock est diminué. Le paiement reste à régler à la clinique : aucun paiement en ligne n’est traité.
 - **Journal :** consultation par l’administrateur des actions sensibles suivies par l’application.
 - **Courriels :** aucun message n’est envoyé; les notifications disponibles sont internes à l’application.
 

@@ -46,3 +46,8 @@ bindConfirmationDialog(
     'form[data-confirm-appointment-cancel]',
     'appointmentCancelConfirmed'
 );
+bindConfirmationDialog(
+    '#cart-payment-confirm-dialog',
+    'form[data-confirm-cart-payment]',
+    'cartPaymentConfirmed'
+);

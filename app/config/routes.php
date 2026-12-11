@@ -43,6 +43,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/products', [ProductController::class, 'index']);
         $router->get('/products/@id:[0-9]+', [ProductController::class, 'show']);
         $router->post('/products/buy', [ProductController::class, 'buy']);
+        $router->get('/cart', [ProductController::class, 'cart']);
+        $router->post('/cart/update', [ProductController::class, 'updateCart']);
+        $router->post('/cart/remove/@id:[0-9]+', [ProductController::class, 'removeCartLine']);
+        $router->post('/cart/checkout', [ProductController::class, 'checkout']);
+        $router->get('/my-orders', [ProductController::class, 'myOrders']);
         $router->get('/appointments/new', [AppointmentController::class, 'newForm']);
         $router->post('/appointments', [AppointmentController::class, 'create']);
         $router->get('/appointments', [AppointmentController::class, 'index']);
@@ -65,6 +70,7 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/customers/@id:[0-9]+/link-account', [CustomerController::class, 'linkAccount']);
             $router->get('/appointments', [AppointmentController::class, 'adminIndex']);
             $router->post('/appointments/@id:[0-9]+/decision', [AppointmentController::class, 'decide']);
+            $router->get('/orders', [OrderController::class, 'index']);
             $router->get('/orders/new', [OrderController::class, 'createForm']);
             $router->post('/orders/create', [OrderController::class, 'create']);
             $router->get('/orders/@id:[0-9]+', [OrderController::class, 'show']);

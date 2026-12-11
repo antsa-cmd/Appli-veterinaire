@@ -1,0 +1,73 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mon panier — VetCare{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ base_url }}assets/css/auth.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/home.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/orders.css">
+{% endblock %}
+
+{% block body %}
+<div class="home-content order-page">
+    <section class="card">
+        <p class="eyebrow">ESPACE CLIENT</p>
+        <h1>Mon panier</h1>
+        {% if purchase_message %}
+            <div class="notice notice-{% if purchase_message.success %}success{% else %}error{% endif %}"
+                 role="{% if purchase_message.success %}status{% else %}alert{% endif %}">
+                {{ purchase_message.message }}
+            </div>
+        {% endif %}
+        {% if cart_lines is empty %}
+            <p>Ton panier est vide. <a href="{{ base_url }}products">Parcourir les produits</a>.</p>
+        {% else %}
+            <form method="post" action="{{ base_url }}cart/update" class="order-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="order-lines-scroll">
+                    <table class="order-lines-table">
+                        <thead><tr><th>Produit</th><th>Prix unitaire</th><th>Quantité</th><th>Stock</th><th>Total</th><th></th></tr></thead>
+                        <tbody>
+                        {% for line in cart_lines %}
+                            <tr>
+                                <td>{{ line.name }}<input type="hidden" name="product_id[]" value="{{ line.id }}"></td>
+                                <td>{{ line.unit_price|number_format(0, ',', ' ') }} Ar</td>
+                                <td><input type="number" name="quantity[]" value="{{ line.quantity }}" min="1" max="{{ line.stock_quantity }}" required aria-label="Quantité de {{ line.name }}"></td>
+                                <td>{{ line.stock_quantity }}</td>
+                                <td>{{ line.line_total|number_format(0, ',', ' ') }} Ar</td>
+                                <td>
+                                    <button type="submit" class="secondary-button" formaction="{{ base_url }}cart/remove/{{ line.id }}">Supprimer</button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p><button class="secondary-button" type="submit">Mettre à jour le panier</button></p>
+            </form>
+            <p class="order-total">Total : {{ cart_total|number_format(0, ',', ' ') }} Ar</p>
+            <p><a href="{{ base_url }}products">Ajouter d’autres produits</a></p>
+            <div class="notice" role="note">Simulation de paiement : aucun numéro de carte ni argent réel ne sera demandé. Le stock est déduit uniquement après validation du paiement simulé.</div>
+            <form method="post" action="{{ base_url }}cart/checkout" data-confirm-cart-payment>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="primary-button" type="submit">Payer maintenant (simulation)</button>
+            </form>
+        {% endif %}
+    </section>
+    <dialog class="logout-dialog" id="cart-payment-confirm-dialog"
+            aria-labelledby="cart-payment-dialog-title"
+            aria-describedby="cart-payment-dialog-message">
+        <div class="logout-dialog__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>
+            </svg>
+        </div>
+        <h2 id="cart-payment-dialog-title">Confirmer le paiement ?</h2>
+        <p id="cart-payment-dialog-message">Ce paiement est une simulation. La commande sera marquée comme payée et le stock sera déduit après confirmation.</p>
+        <form class="logout-dialog__actions" method="dialog">
+            <button class="logout-dialog__cancel" value="cancel">Revoir mon panier</button>
+            <button class="logout-dialog__confirm" value="confirm">Confirmer le paiement</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}

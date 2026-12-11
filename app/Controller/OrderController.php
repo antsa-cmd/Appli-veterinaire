@@ -44,6 +44,13 @@ class OrderController
         $this->config = $config;
     }
 
+    public function index(): void
+    {
+        $this->app->render('orders/index', [
+            'orders' => $this->orders->listAllForAdmin(),
+        ]);
+    }
+
     public function createForm(): void
     {
         $customerId = $this->positiveInteger($this->app->request()->query->customer_id ?? null);
